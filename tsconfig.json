@@ -10,7 +10,8 @@
     "noUnusedParameters": true,
     "noImplicitReturns": true,
     "skipLibCheck": true,
-    "noEmit": true
+    "noEmit": true,
+    "allowImportingTsExtensions": true
   },
-  "include": ["baseline/scripts", "tests"]
+  "include": ["baseline/scripts", "scripts", "tests"]
 }

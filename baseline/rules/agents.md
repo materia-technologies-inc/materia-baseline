@@ -41,6 +41,9 @@ to it. **Where the two disagree, the repository's own rule wins.**
 - **`pnpm` is the package manager.** Not `npm` or `yarn`, and Bun installs nothing.
 - **Scripts and tests run on Bun.** Never Deno.
 - **On Windows, run builds in PowerShell**, not Git Bash, which finds different programs.
+- **Set up a checkout with `materia-baseline/startup.sh`,** after creating it and after a merge that moved a pin or a
+  lockfile. On Windows an agent runs `.\materia-baseline\startup.ps1 -NoElevate`: the plain form can wait for a person
+  to approve a prompt. When it names a step that needs administrator rights, ask the person to run the plain form.
 - **Toolchain versions change only on purpose,** in materia-baseline, by a person's decision.
 
 ## Testing

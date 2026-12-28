@@ -65,10 +65,17 @@ release.** Today these files live in Chameleon, and ChamTerm copied or retyped w
   written by the script and checked in the same way.
 - **Agent rules** are imported: a repository's `CLAUDE.md` imports the common rules from `materia-baseline/`, then adds
   its own.
-- **The toolchain is installed once per machine.** The .NET SDKs, rustup's default toolchain and the GitHub CLI are
-  shared by every checkout, so the newest baseline on the machine wins, and a repository's copy states the lowest
-  version it accepts.
-- **A repository's own setup steps** run as a hook after the machine is ready.
+- **There is one toolchain, for every repository** (Mark). The tools are installed once per machine, so a list per
+  repository would add a choice that a machine cannot honor. Every Materia machine gets all of it. A CI job installs
+  only what it needs, in the versions the shared `toolchain.jsonc` names, and an outside contributor installs the three
+  that a repository's `CONTRIBUTING.md` names.
+- **A machine never moves backward.** Two repositories on it can hold different releases. The bootstrap records the
+  release it set the machine up with, and an older copy leaves the shared tools alone. Bun, Node, PNPM and Moon install
+  side by side, so each repository still gets its own.
+- **A repository's own setup steps** are its `scripts/setup-repository.ts`, which runs after the machine is ready.
+  Chameleon's holds its `global.json` files, the private package feed, and the website's and test site's installs.
+- **Administrator rights are asked for only when a step needs them.** Chameleon's bootstrap runs whole as
+  administrator on Windows; this one runs only the .NET installs, long paths and the machine `PATH` that way.
 - **Work here** is on short feature branches, merged to a protected `main` by pull request.
 
 ## Dependency updates
@@ -84,9 +91,9 @@ release.** Today these files live in Chameleon, and ChamTerm copied or retyped w
 
 ### Phase 1: The first release
 
-- [ ] The toolchain and bootstrap move here, with Chameleon's own steps left behind in its hook.
-- [ ] The style guide and the common agent rules move here.
-- [ ] The copy tool installs, checks and updates, with tests for a local edit, a clash and CRLF files.
+- [x] The toolchain and bootstrap are here, without Chameleon's own steps.
+- [x] The style guide and the common agent rules are here.
+- [x] The copy tool installs, checks and updates, with tests for a local edit, a clash and CRLF files.
 - [ ] `1.0.0-preview.1` sets up a clean Windows, macOS and Linux machine.
 
 ### Phase 2: ChamTerm uses it
@@ -97,7 +104,8 @@ release.** Today these files live in Chameleon, and ChamTerm copied or retyped w
 
 ### Phase 3: Chameleon and its website use it
 
-- [ ] Chameleon commits the copy and deletes its originals.
+- [ ] Chameleon commits the copy and deletes its originals. Two parts of its bootstrap are still its own: removing
+  superseded .NET SDKs and browsers, and setting up a CI runner host that has no repository.
 - [ ] The website's own repository starts from the baseline.
 
 ### Later
@@ -119,4 +127,4 @@ release.** Today these files live in Chameleon, and ChamTerm copied or retyped w
 
 | Date       | Version | Author              | Change  |
 | :--------- | :------ | :------------------ | :------ |
-| 2026-12-28 | 1.1     | Mark Stega & Claude | **Releases are numbered as Chameleon's are** (Mark), starting at `1.0.0-preview.1`<br><br>**One dependency pull request a week, not Renovate** (Mark)<br><br>**Created**, from the trial of the copy tools and Mark's decisions: public and MIT, a tracked exact copy, a Bun script, ChamTerm first |
+| 2026-12-28 | 1.1     | Mark Stega & Claude | **Releases are numbered as Chameleon's are** (Mark), starting at `1.0.0-preview.1`<br><br>**One dependency pull request a week, not Renovate** (Mark)<br><br>**One toolchain for every repository, one bootstrap, and a setup script per repository** (Mark)<br><br>**Created**, from the trial of the copy tools and Mark's decisions: public and MIT, a tracked exact copy, a Bun script, ChamTerm first |

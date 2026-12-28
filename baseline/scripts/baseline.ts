@@ -24,6 +24,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import process from 'node:process';
 
+import { compareReleases, isRelease } from './releases.ts';
+
 const DEFAULT_SOURCE = 'https://github.com/materia-technologies-inc/materia-baseline.git';
 /** Where the copy sits in a repository that uses it. */
 const COPY = 'materia-baseline';
@@ -84,13 +86,12 @@ function git(...args: string[]): string {
  * not moved to a preview; one that is on a preview, or on nothing while there are only previews, is.
  */
 function newestRelease(source: string, current: string | undefined): string {
-  const releases = [...git('ls-remote', '--tags', '--refs', source).matchAll(/refs\/tags\/((\d+)\.(\d+)\.(\d+)(?:-preview\.(\d+))?)$/gm)]
-    .map((match) => ({ tag: match[1]!, preview: match[5] !== undefined, order: [match[2], match[3], match[4], match[5] ?? Infinity].map(Number) }));
-  const full = releases.filter((release) => !release.preview);
+  const releases = [...git('ls-remote', '--tags', '--refs', source).matchAll(/refs\/tags\/(\S+)$/gm)].map((match) => match[1]!).filter(isRelease);
+  const full = releases.filter((release) => !release.includes('-preview.'));
   const candidates = current?.includes('-preview.') || full.length === 0 ? releases : full;
-  const newest = candidates.sort((a, b) => a.order.map((part, i) => part - b.order[i]!).find((difference) => difference) ?? 0).at(-1);
+  const newest = candidates.sort(compareReleases).at(-1);
   if (!newest) throw new Error(`${source} has no release yet.`);
-  return newest.tag;
+  return newest;
 }
 
 /** Clones one release into a temporary directory, hands its files to `use`, and removes it again. */

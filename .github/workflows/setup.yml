@@ -1,0 +1,77 @@
+# Runs the bootstrap on hosted machines that Materia never set up, then again as an older copy, which must leave the
+# machine alone.
+name: Set up a machine
+
+on:
+  push:
+    paths:
+      - baseline/toolchain.jsonc
+      - baseline/startup.*
+      - baseline/scripts/**
+      - scripts/setup-repository.ts
+      - .github/workflows/setup.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        # A new Windows machine has only Windows PowerShell 5.1.
+        shell: [powershell, pwsh]
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    steps:
+      - uses: actions/checkout@v5
+      - run: .\baseline\startup.ps1 -NoElevate
+      - name: Again, with nothing to do
+        run: |
+          $output = .\baseline\startup.ps1 -NoElevate *>&1 | Out-String
+          $output
+          if ($output -match 'administrator rights|not (found|installed)|Installing (Proto|Bun)') { throw 'The second run found work to do.' }
+      - name: As an older copy
+        run: |
+          Set-Content "$env:USERPROFILE\.materia\baseline-release" '9.0.0'
+          Set-Content baseline\manifest.json '{"release":"1.0.0"}'
+          $output = .\baseline\startup.ps1 -NoElevate *>&1 | Out-String
+          $output
+          if ($output -notmatch 'left alone' -or $output -match 'Enforcing Rust toolchain') { throw 'An older copy changed the machine.' }
+          if ((Get-Content "$env:USERPROFILE\.materia\baseline-release") -ne '9.0.0') { throw 'An older copy recorded itself.' }
+
+  unix:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - name: Without .NET, it stops and prints the commands
+        run: |
+          if bash baseline/startup.sh 2> commands.txt; then echo "It did not stop." >&2; exit 1; fi
+          cat commands.txt
+          grep '^  ' commands.txt > install.sh
+      - name: Those commands install it
+        run: bash -e install.sh
+      - run: bash baseline/startup.sh
+      - name: As an older copy
+        run: |
+          mkdir -p ~/.materia && echo 9.0.0 > ~/.materia/baseline-release
+          echo '{"release":"1.0.0"}' > baseline/manifest.json
+          bash baseline/startup.sh 2>&1 | tee output.txt
+          grep 'left alone' output.txt
+          if grep 'Enforcing Rust toolchain' output.txt; then echo "An older copy changed the machine." >&2; exit 1; fi
+          [ "$(cat ~/.materia/baseline-release)" = 9.0.0 ]
+      - name: A new terminal finds the pinned tools
+        run: |
+          if [ "$(uname -s)" = Darwin ]; then profile=.zshrc; run=zsh; else profile=.bashrc; run=bash; fi
+          # A non-interactive shell does not read its profile, and Ubuntu's stops early in one.
+          env -i HOME="$HOME" PATH=/usr/bin:/bin "$run" -ic 'command -v bun gh jq cargo dotnet' | tee found.txt
+          grep -q '/.proto/shims/bun' found.txt && grep -q '/.materia/tools/gh/' found.txt && grep -q '/.materia/tools/jq/' found.txt
