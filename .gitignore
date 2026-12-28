@@ -1,0 +1,17 @@
+# Dependencies
+node_modules/
+
+# Logs and local state
+*.log
+.env
+.env.*
+.claude/settings.local.json
+
+# Operating systems and editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Git Bash crash dumps
+*.stackdump
