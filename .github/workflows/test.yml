@@ -1,0 +1,25 @@
+# Type-checks and tests the baseline's scripts on every platform a Materia repository is worked on.
+name: Test
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./baseline/actions/setup-tools
+      - run: pnpm install --frozen-lockfile
+      - run: bun check
+      - run: bun test
+      - run: bun baseline/scripts/verify-pins.ts

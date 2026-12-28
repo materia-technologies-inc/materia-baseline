@@ -8,7 +8,7 @@ repository and keeps them current.
 
 ## How it will work
 
-- Each release is a tag (`v0.1.0`, …).
+- Each release is a tag: `1.0.0-preview.1`, later `1.0.0`, `1.1.0` and so on.
 - A repository that uses the baseline commits an exact copy of one release in `materia-baseline/`. A clone, a CI job
   or a worktree then has everything it needs without another download.
 - The copy is never edited in place. A check fails when a file differs from the release it came from; a fix is made
