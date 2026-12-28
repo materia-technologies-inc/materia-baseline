@@ -24,9 +24,14 @@ type Pins = Pick<ToolchainConfig, 'bun' | 'dotnet' | 'node' | 'pnpm' | 'rust'>;
 
 const PINNED_FILE = /(?:^|\/)(?:\.node-version|\.nvmrc|rust-toolchain\.toml|package\.json|global\.json)$/;
 
-/** The pinned .NET SDK of the same major, or null when none is pinned. */
+/** The `sdk.version` of a global.json, and what comes before it. Another `version` in the file is not the SDK's. */
+const SDK_VERSION = /("sdk"\s*:\s*\{[^{}]*?"version"\s*:\s*")([^"]*)/;
+
+/** The pin for a .NET SDK: itself when it is pinned, else the last one pinned of its major, or null when none is. */
 function pinnedSdk(sdk: string, pins: Pins): string | null {
-  return requiredDotnetSdks(pins.dotnet).find((pin) => pin.split('.')[0] === sdk.split('.')[0]) ?? null;
+  const pinned = requiredDotnetSdks(pins.dotnet);
+  if (pinned.includes(sdk)) return sdk;
+  return pinned.filter((pin) => pin.split('.')[0] === sdk.split('.')[0]).at(-1) ?? null;
 }
 
 /** The versions one file names that are not the pins, as sentences. A file of another kind names none. */
@@ -39,8 +44,8 @@ export function pinProblems(path: string, text: string, pins: Pins): string[] {
     case 'rust-toolchain.toml':
       return expect('Rust', /^\s*channel\s*=\s*"([^"]*)"/m.exec(text)?.[1], pins.rust);
     case 'global.json': {
-      const sdk = /"version"\s*:\s*"([^"]*)"/.exec(text)?.[1];
-      if (sdk === undefined) return [];
+      const sdk = SDK_VERSION.exec(text)?.[2];
+      if (sdk === undefined) return [`${path}: it names no .NET SDK version, so any SDK is used. Name one of ${pins.dotnet}`];
       return expect('the .NET SDK', sdk, pinnedSdk(sdk, pins) ?? `one of ${pins.dotnet}`);
     }
     case 'package.json': {
@@ -63,7 +68,7 @@ export function withPins(path: string, text: string, pins: Pins): string {
     case 'rust-toolchain.toml':
       return text.replace(/^(\s*channel\s*=\s*")[^"]*/m, (_, before: string) => before + pins.rust);
     case 'global.json':
-      return text.replace(/("version"\s*:\s*")([^"]*)/, (_, before: string, sdk: string) => before + (pinnedSdk(sdk, pins) ?? sdk));
+      return text.replace(SDK_VERSION, (_, before: string, sdk: string) => before + (pinnedSdk(sdk, pins) ?? sdk));
     case 'package.json':
       return text.replace(/("packageManager"\s*:\s*")([^"]*)/, (whole, before: string, manager: string) => manager.split('+')[0] === `pnpm@${pins.pnpm}` ? whole : `${before}pnpm@${pins.pnpm}`)
         .replace(/("@types\/bun"\s*:\s*")[^"]*/g, (_, before: string) => before + pins.bun);

@@ -491,9 +491,23 @@ async function main(): Promise<void> {
   await executePlan(plan, mode);
 }
 
+/** Rejects when `work` takes longer than `limitMs`. */
+export async function withTimeLimit<T>(work: Promise<T>, limitMs: number): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const limit = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`it took longer than ${limitMs / 1000} seconds`)), limitMs);
+  });
+  try {
+    return await Promise.race([work, limit]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 if (import.meta.main) {
   try {
-    await main();
+    // A disk that stops answering must not hold up the setup, or a runner's start. The exit below ends what still runs.
+    await withTimeLimit(main(), 15 * 60_000);
   } catch (error) {
     console.warn(`[WARN] [PRUNE] pruning failed and was skipped: ${error instanceof Error ? error.message : String(error)}`);
   }

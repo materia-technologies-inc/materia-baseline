@@ -14,7 +14,7 @@ import { join } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
-import { compareVersions, executePlan, planPrune, type PruneInputs, resolveMode, sdkFeatureBand } from '../baseline/scripts/bootstrap-environment/prune-superseded-toolchains.ts';
+import { compareVersions, executePlan, planPrune, type PruneInputs, resolveMode, sdkFeatureBand, withTimeLimit } from '../baseline/scripts/bootstrap-environment/prune-superseded-toolchains.ts';
 import { buildRunnerHome, PREVIEW6, PREVIEW7, RC1 } from './prune-fixture-home.ts';
 
 // startup.sh runs it, on macOS and Linux; its paths are theirs.
@@ -226,6 +226,11 @@ test('version order and feature bands', () => {
   assert.ok(compareVersions('10.0.11', '10.0.12') < 0);
   expect(sdkFeatureBand('10.0.401')).toEqual('10.0.400');
   expect(sdkFeatureBand('11.0.100-rc.1.26425.128')).toEqual('11.0.100-rc.1');
+});
+
+testOn('work that never ends is given up on, and work that ends is not', async () => {
+  await expect(withTimeLimit(new Promise(() => {}), 1)).rejects.toThrow('longer than');
+  expect(await withTimeLimit(Promise.resolve('done'), 60_000)).toBe('done');
 });
 
 describe('run as startup.sh runs it', () => {

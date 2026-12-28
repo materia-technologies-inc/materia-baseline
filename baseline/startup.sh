@@ -79,7 +79,7 @@ dotnet_on_path() {
 }
 
 require_dotnet() {
-  local root
+  local root target as_root sdk
   while IFS= read -r root; do
     if [ -n "$root" ] && [ -x "$root/dotnet" ] && [ -z "$(missing_sdks "$root")" ]; then
       export DOTNET_ROOT="$root"
@@ -91,14 +91,23 @@ require_dotnet() {
 
   if [ -z "$root" ]; then
     {
+      # Beside the SDKs that are here already, because a terminal uses one directory.
+      target="$HOME/.dotnet"
+      for root in "$MACHINE_DOTNET" "$HOME/.dotnet" "${DOTNET_ROOT:-}"; do
+        if [ -n "$root" ] && [ -x "$root/dotnet" ] && [ -d "$root/sdk" ]; then target="$root"; fi
+      done
+      as_root=""
+      if [ -d "$target" ] && [ ! -w "$target" ]; then as_root="sudo "; fi
       echo "No directory has all the .NET SDKs this needs: $SDKS"
-      echo "Install every one of them into one directory, then run this again. Without administrator rights:"
+      echo "Install the missing ones, then run this again:"
       echo
       echo "  curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh"
-      for sdk in $SDKS; do echo "  bash /tmp/dotnet-install.sh --version $sdk --install-dir \"\$HOME/.dotnet\""; done
-      echo "  \"\$HOME/.dotnet/dotnet\" workload install wasm-tools --skip-sign-check --skip-manifest-update"
-      echo
-      echo "To share them between accounts, run the same as root with $MACHINE_DOTNET instead."
+      for sdk in $(missing_sdks "$target"); do echo "  ${as_root}bash /tmp/dotnet-install.sh --version $sdk --install-dir \"$target\""; done
+      echo "  ${as_root}\"$target/dotnet\" workload install wasm-tools --skip-sign-check --skip-manifest-update"
+      if [ ! -d "$target" ]; then
+        echo
+        echo "To share them between accounts, run the same as root with $MACHINE_DOTNET instead."
+      fi
     } >&2
     exit 1
   fi
@@ -113,7 +122,8 @@ require_dotnet() {
 
 # --- The machine --------------------------------------------------------------------------------------------------
 
-# A machine set up with a newer baseline than this copy is left alone.
+# A machine set up with a newer baseline than this copy is left alone, but for the .NET SDKs this copy pins: they
+# install side by side, and a repository builds only with its own.
 SCOPE=full
 if [ ${#FOR_CI[@]} -eq 0 ] && [ -f "$HOME/.materia/baseline-release" ] && [ -x "$PROTO_DIR/bin/proto" ]; then
   install_pinned_bun
@@ -123,8 +133,10 @@ fi
 if [ "$SCOPE" = repository-only ]; then
   echo "This machine was set up with a newer baseline than this repository has, so its shared tools are left alone."
   echo "To move this repository to the newest baseline: bun materia-baseline/scripts/baseline.ts update"
-else
-  require_dotnet
+fi
+require_dotnet
+
+if [ "$SCOPE" = full ]; then
   if [ "$(proto_version)" != "$PROTO_VERSION" ]; then
     echo "=== Installing Proto $PROTO_VERSION ==="
     curl -fsSL --retry 3 --retry-delay 5 https://moonrepo.dev/install/proto.sh | bash -s -- "$PROTO_VERSION" --yes

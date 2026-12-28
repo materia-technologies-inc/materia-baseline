@@ -590,10 +590,11 @@ if (rustHost) {
 // ------------------------------------------------------------
 // Clean up old Proto-managed tool versions
 // ------------------------------------------------------------
-// Not in CI, which has nothing to prune: proto 0.64 removes a version whose .last-used is in the future, even by
+// Not in a CI job, which has nothing to prune: proto 0.64 removes a version whose .last-used is in the future, even by
 // half a second, so a clock stepped back just after a tool ran deletes that tool while it is in use.
-if (FOR_CI || process.env.CI || process.env.GITHUB_ACTIONS) {
-  log('Proto tool versions are not cleaned in CI');
+// A kept runner sets itself up with --ci before it takes a job, and cleans here, or its old versions would pile up.
+if (process.env.CI || process.env.GITHUB_ACTIONS) {
+  log('Proto tool versions are not cleaned in a CI job');
 } else {
   log('Cleaning old Proto tool versions');
   try {
