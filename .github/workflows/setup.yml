@@ -34,6 +34,11 @@ jobs:
           Remove-Item "$env:ProgramFiles\dotnet", "$env:USERPROFILE\.cargo", "$env:USERPROFILE\.rustup" -Recurse -Force -ErrorAction SilentlyContinue
           foreach ($path in "$env:ProgramFiles\dotnet\dotnet.exe", "$env:USERPROFILE\.cargo\bin\rustup.exe") { if (Test-Path $path) { throw "$path is still here." } }
       - run: .\baseline\startup.ps1 -NoElevate
+      - name: The wasm-tools workload builds
+        run: |
+          dotnet new blazorwasm -o "$env:RUNNER_TEMP\app"
+          dotnet publish "$env:RUNNER_TEMP\app" -c Release -p:WasmBuildNative=true
+          if ($LASTEXITCODE -ne 0) { exit 1 }
       - name: Again, with nothing to do
         run: |
           $output = .\baseline\startup.ps1 -NoElevate *>&1 | Out-String

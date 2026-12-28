@@ -94,13 +94,13 @@ release.** Today these files live in Chameleon, and ChamTerm copied or retyped w
 - [x] The toolchain and bootstrap are here, without Chameleon's own steps.
 - [x] The style guide and the common agent rules are here.
 - [x] The copy tool installs, checks and updates, with tests for a local edit, a clash and CRLF files.
-- [ ] `1.0.0-preview.1` sets up a clean Windows, macOS and Linux machine.
+- [x] `1.0.0-preview.1` sets up a clean Windows, macOS and Linux machine.
 
 ### Phase 2: ChamTerm uses it
 
-- [ ] ChamTerm commits the copy, and its own `toolchain.jsonc`, retyped rules and typed-in versions go.
+- [x] ChamTerm commits the copy, and its own `toolchain.jsonc`, retyped rules and typed-in versions go.
 - [ ] A second release reaches ChamTerm as a pull request.
-- [ ] CI is green on every platform, and an outside contributor can build without Materia's credentials.
+- [x] CI is green on every platform, and an outside contributor can build without Materia's credentials.
 
 ### Phase 3: Chameleon and its website use it
 
@@ -127,4 +127,4 @@ release.** Today these files live in Chameleon, and ChamTerm copied or retyped w
 
 | Date       | Version | Author              | Change  |
 | :--------- | :------ | :------------------ | :------ |
-| 2026-12-28 | 1.1     | Mark Stega & Claude | **Releases are numbered as Chameleon's are** (Mark), starting at `1.0.0-preview.1`<br><br>**One dependency pull request a week, not Renovate** (Mark)<br><br>**One toolchain for every repository, one bootstrap, and a setup script per repository** (Mark)<br><br>**Created**, from the trial of the copy tools and Mark's decisions: public and MIT, a tracked exact copy, a Bun script, ChamTerm first |
+| 2026-12-28 | 1.1     | Mark Stega & Claude | **Phase 1 is done, and ChamTerm uses the first release**<br><br>**One toolchain for every repository, one bootstrap, and a setup script per repository** (Mark)<br><br>**Releases are numbered as Chameleon's are** (Mark), starting at `1.0.0-preview.1`<br><br>**One dependency pull request a week, not Renovate** (Mark)<br><br>**Created**, from the trial of the copy tools and Mark's decisions: public and MIT, a tracked exact copy, a Bun script, ChamTerm first |
