@@ -82,6 +82,16 @@ jobs:
           grep 'left alone' output.txt
           if grep 'Enforcing Rust toolchain' output.txt; then echo "An older copy changed the machine." >&2; exit 1; fi
           [ "$(cat ~/.materia/baseline-release)" = 9.0.0 ]
+      - name: As an older copy on a CI runner, which needs that copy's own versions
+        run: |
+          rustup toolchain uninstall "$(rustup default | cut -d' ' -f1)"
+          before="$(cat ~/.bashrc ~/.zshrc 2>/dev/null | cksum)"
+          bash baseline/startup.sh --ci 2>&1 | tee output.txt
+          grep 'Enforcing Rust toolchain' output.txt
+          grep '\[PRUNE\] mode: dry-run' output.txt
+          if grep 'Setting up this repository' output.txt; then echo "It ran the repository's own steps." >&2; exit 1; fi
+          [ "$(cat ~/.materia/baseline-release)" = 9.0.0 ]
+          [ "$(cat ~/.bashrc ~/.zshrc 2>/dev/null | cksum)" = "$before" ]
       - name: A new terminal finds the pinned tools
         run: |
           if [ "$(uname -s)" = Darwin ]; then profile=.zshrc; run=zsh; else profile=.bashrc; run=bash; fi
