@@ -31,7 +31,7 @@ import {
 } from '../baseline/scripts/bootstrap-environment/environment-utilities.ts';
 import { bootstrapScope, copiedRelease, machineRelease, recordMachineRelease } from '../baseline/scripts/bootstrap-environment/machine-release.ts';
 import { compareReleases } from '../baseline/scripts/releases.ts';
-import { pinProblems } from '../baseline/scripts/verify-pins.ts';
+import { pinProblems, withPins } from '../baseline/scripts/verify-pins.ts';
 
 const directory = mkdtempSync(join(tmpdir(), 'materia-bootstrap-'));
 afterAll(() => rmSync(directory, { recursive: true, force: true }));
@@ -157,18 +157,42 @@ describe('installing a tool through Proto', () => {
 });
 
 describe('a version named outside toolchain.jsonc', () => {
-  const pins = { bun: '1.4.5', node: '26.13.1', pnpm: '12.24.0', rust: '1.100.1' };
+  const pins = { bun: '1.4.5', dotnet: '10.0.404,11.0.100', node: '26.13.1', pnpm: '12.24.0', rust: '1.100.1' };
 
   test('passes when it is the pin', () => {
     expect(pinProblems('.node-version', '26.13.1\n', pins)).toEqual([]);
     expect(pinProblems('rust-toolchain.toml', '[toolchain]\nchannel = "1.100.1"\n', pins)).toEqual([]);
     expect(pinProblems('app/package.json', '{"packageManager":"pnpm@12.24.0+sha512.abc","devDependencies":{"@types/bun":"1.4.5"}}', pins)).toEqual([]);
     expect(pinProblems('package.json', '{"name":"x"}', pins)).toEqual([]);
+    expect(pinProblems('global.json', '{"sdk":{"version":"10.0.404","rollForward":"latestPatch"}}', pins)).toEqual([]);
+    expect(pinProblems('site/global.json', '{"sdk":{"version":"11.0.100"}}', pins)).toEqual([]);
+    expect(pinProblems('global.json', '{"msbuild-sdks":{}}', pins)).toEqual([]);
   });
 
   test('is reported when it is not, a range included', () => {
     expect(pinProblems('.node-version', 'v26.0.0', pins)).toEqual(['.node-version: Node is 26.0.0, and the pin is 26.13.1']);
     expect(pinProblems('src/rust-toolchain.toml', 'channel = "stable"', pins)).toHaveLength(1);
     expect(pinProblems('package.json', '{"packageManager":"pnpm@11.0.0","devDependencies":{"@types/bun":"^1.4.5"}}', pins)).toHaveLength(2);
+    expect(pinProblems('global.json', '{"sdk":{"version":"10.0.300"}}', pins)).toEqual(['global.json: the .NET SDK is 10.0.300, and the pin is 10.0.404']);
+    expect(pinProblems('global.json', '{"sdk":{"version":"9.0.100"}}', pins)).toEqual(['global.json: the .NET SDK is 9.0.100, and the pin is one of 10.0.404,11.0.100']);
+  });
+
+  test('is corrected in place, and nothing else in the file moves', () => {
+    const corrected: [string, string, string][] = [
+      ['.node-version', 'v26.0.0\n', '26.13.1\n'],
+      ['rust-toolchain.toml', '[toolchain]\nchannel = "stable"\nprofile = "minimal"\n', '[toolchain]\nchannel = "1.100.1"\nprofile = "minimal"\n'],
+      ['global.json', '\uFEFF{\r\n  "sdk": { "version": "10.0.300", "rollForward": "latestPatch" }\r\n}', '\uFEFF{\r\n  "sdk": { "version": "10.0.404", "rollForward": "latestPatch" }\r\n}'],
+      ['package.json', '{"version":"3.0.0","packageManager":"pnpm@11.0.0+sha512.abc","devDependencies":{"@types/bun":"^1.4.0","lit":"^3.0.0"}}', '{"version":"3.0.0","packageManager":"pnpm@12.24.0","devDependencies":{"@types/bun":"1.4.5","lit":"^3.0.0"}}'],
+      ['package.json', '{"packageManager":"pnpm@12.24.0+sha512.abc","devDependencies":{"@types/bun":"1.4.0"}}', '{"packageManager":"pnpm@12.24.0+sha512.abc","devDependencies":{"@types/bun":"1.4.5"}}'],
+    ];
+    for (const [path, before, after] of corrected) {
+      expect(withPins(path, before, pins)).toBe(after);
+      expect(pinProblems(path, after, pins)).toEqual([]);
+    }
+  });
+
+  test('is left for a person when no .NET of that major is pinned', () => {
+    const text = '{"sdk":{"version":"9.0.100"}}';
+    expect(withPins('global.json', text, pins)).toBe(text);
   });
 });

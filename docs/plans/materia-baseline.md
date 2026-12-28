@@ -99,13 +99,14 @@ release.** Today these files live in Chameleon, and ChamTerm copied or retyped w
 ### Phase 2: ChamTerm uses it
 
 - [x] ChamTerm commits the copy, and its own `toolchain.jsonc`, retyped rules and typed-in versions go.
-- [ ] A second release reaches ChamTerm as a pull request.
+- [x] A second release reaches ChamTerm as a pull request.
 - [x] CI is green on every platform, and an outside contributor can build without Materia's credentials.
 
 ### Phase 3: Chameleon and its website use it
 
-- [ ] Chameleon commits the copy and deletes its originals. Two parts of its bootstrap are still its own: removing
-  superseded .NET SDKs and browsers, and setting up a CI runner host that has no repository.
+- [x] The baseline does what Chameleon's bootstrap did that others need: it checks `global.json`, lists superseded
+  .NET SDKs and browsers, and sets up a CI runner that serves branches with different pins.
+- [ ] Chameleon commits the copy and deletes its originals, before its website is split out.
 - [ ] The website's own repository starts from the baseline.
 
 ### Later
@@ -127,4 +128,4 @@ release.** Today these files live in Chameleon, and ChamTerm copied or retyped w
 
 | Date       | Version | Author              | Change  |
 | :--------- | :------ | :------------------ | :------ |
-| 2026-12-28 | 1.1     | Mark Stega & Claude | **Phase 1 is done, and ChamTerm uses the first release**<br><br>**One toolchain for every repository, one bootstrap, and a setup script per repository** (Mark)<br><br>**Releases are numbered as Chameleon's are** (Mark), starting at `1.0.0-preview.1`<br><br>**One dependency pull request a week, not Renovate** (Mark)<br><br>**Created**, from the trial of the copy tools and Mark's decisions: public and MIT, a tracked exact copy, a Bun script, ChamTerm first |
+| 2026-12-28 | 1.1     | Mark Stega & Claude | **Phase 2 is done**, and Chameleon moves to the baseline before its website is split out (Mark)<br><br>**Phase 1 is done, and ChamTerm uses the first release**<br><br>**One toolchain for every repository, one bootstrap, and a setup script per repository** (Mark)<br><br>**Releases are numbered as Chameleon's are** (Mark), starting at `1.0.0-preview.1`<br><br>**One dependency pull request a week, not Renovate** (Mark)<br><br>**Created**, from the trial of the copy tools and Mark's decisions: public and MIT, a tracked exact copy, a Bun script, ChamTerm first |

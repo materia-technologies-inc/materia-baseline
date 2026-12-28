@@ -44,7 +44,7 @@ import {
   resolveCommandPaths,
   setupDotnetEnvironment,
 } from './environment-utilities.ts';
-import { bootstrapScope, copiedRelease, machineRelease } from './machine-release.ts';
+import { currentScope } from './machine-release.ts';
 
 // ------------------------------------------------------------
 // Load toolchain.jsonc, then self-heal PATH with the pinned rust version so
@@ -58,7 +58,7 @@ log('Reading toolchain.jsonc');
 const config = loadToolchainConfig();
 
 // A machine set up with a newer baseline has newer shared tools, so only this repository's own are checked.
-const repositoryOnly = bootstrapScope(copiedRelease(), machineRelease()) === 'repository-only';
+const repositoryOnly = currentScope() === 'repository-only';
 
 ensureToolPathsOnPath(config.rust);
 

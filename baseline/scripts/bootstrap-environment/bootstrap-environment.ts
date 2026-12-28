@@ -13,6 +13,7 @@
  * Run it through startup.ps1 or startup.sh, with the repository's root as the working directory.
  *
  *   --reinstall   install the Proto-managed tools again, for a damaged tool store
+ *   --ci          install exactly what this copy pins, whatever the machine was set up with, and record nothing
  */
 
 import { createHash } from 'node:crypto';
@@ -57,7 +58,7 @@ import {
   run,
   toolsMissingShims,
 } from './environment-utilities.ts';
-import { bootstrapScope, copiedRelease, machineRelease, recordMachineRelease } from './machine-release.ts';
+import { copiedRelease, currentScope, FOR_CI, recordMachineRelease } from './machine-release.ts';
 
 // ------------------------------------------------------------
 // Load toolchain.jsonc, then self-heal PATH with the pinned rust version so
@@ -69,7 +70,7 @@ const config = loadToolchainConfig();
 // True when this copy of the baseline is older than the one the machine was set up with. The machine is then
 // left as it is. Bun, Node, PNPM and Moon install side by side, so the versions this repository names are added and
 // pinned for it alone; everything else on the machine stays newer.
-const repositoryOnly = bootstrapScope(copiedRelease(), machineRelease()) === 'repository-only';
+const repositoryOnly = currentScope() === 'repository-only';
 
 ensureToolPathsOnPath(config.rust);
 
@@ -241,7 +242,7 @@ if (repositoryOnly) {
 }
 
 // Recorded before the first shared tool moves, so that an older copy keeps off a half-finished setup too.
-recordMachineRelease(copiedRelease());
+if (!FOR_CI) recordMachineRelease(copiedRelease());
 
 // ------------------------------------------------------------
 // Enforce single Rust toolchain
@@ -591,7 +592,7 @@ if (rustHost) {
 // ------------------------------------------------------------
 // Not in CI, which has nothing to prune: proto 0.64 removes a version whose .last-used is in the future, even by
 // half a second, so a clock stepped back just after a tool ran deletes that tool while it is in use.
-if (process.env.CI || process.env.GITHUB_ACTIONS) {
+if (FOR_CI || process.env.CI || process.env.GITHUB_ACTIONS) {
   log('Proto tool versions are not cleaned in CI');
 } else {
   log('Cleaning old Proto tool versions');

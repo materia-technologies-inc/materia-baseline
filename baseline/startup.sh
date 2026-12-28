@@ -7,11 +7,20 @@
 # lockfile moved; on a machine that is ready it installs nothing.
 #
 #   bash materia-baseline/startup.sh
+#   bash materia-baseline/startup.sh --ci   for a CI runner: installs exactly the versions pinned here, whatever the
+#                                           runner had, and leaves shell profiles and setup-repository.ts out
 #
 # It does not install .NET, because which directory .NET belongs in is the machine owner's choice. It names what is
 # missing and prints the commands.
 
 set -euo pipefail
+
+FOR_CI=()
+case "${1:-}" in
+  '') ;;
+  --ci) FOR_CI=(--ci) ;;
+  *) echo "Unknown argument: $1 (there is only --ci)" >&2; exit 2 ;;
+esac
 
 case "$(uname -s)" in
   Linux) MACHINE_DOTNET=/usr/share/dotnet ;;
@@ -106,7 +115,7 @@ require_dotnet() {
 
 # A machine set up with a newer baseline than this copy is left alone.
 SCOPE=full
-if [ -f "$HOME/.materia/baseline-release" ] && [ -x "$PROTO_DIR/bin/proto" ]; then
+if [ ${#FOR_CI[@]} -eq 0 ] && [ -f "$HOME/.materia/baseline-release" ] && [ -x "$PROTO_DIR/bin/proto" ]; then
   install_pinned_bun
   SCOPE="$("$PROTO_DIR/shims/bun" run --no-install "$SCRIPTS/machine-release.ts" | tail -n 1)"
 fi
@@ -124,8 +133,21 @@ else
   install_pinned_bun
 fi
 
-"$PROTO_DIR/shims/bun" run --no-install "$SCRIPTS/bootstrap-environment.ts"
-"$PROTO_DIR/shims/bun" run --no-install "$SCRIPTS/verify-environment.ts"
+"$PROTO_DIR/shims/bun" run --no-install "$SCRIPTS/bootstrap-environment.ts" ${FOR_CI[@]+"${FOR_CI[@]}"}
+"$PROTO_DIR/shims/bun" run --no-install "$SCRIPTS/verify-environment.ts" ${FOR_CI[@]+"${FOR_CI[@]}"}
+
+if [ "$SCOPE" = full ]; then
+  echo
+  echo "=== Looking for superseded .NET SDKs and browsers ==="
+  # It never stops the setup: a runner that repeats this at every start would never start again.
+  "$PROTO_DIR/shims/bun" run --no-install "$SCRIPTS/prune-superseded-toolchains.ts" < /dev/null ||
+    echo "That did not finish; the setup goes on without it." >&2
+fi
+
+if [ ${#FOR_CI[@]} -gt 0 ]; then
+  echo "The tools this repository pins are installed."
+  exit 0
+fi
 
 # --- Shell profiles -----------------------------------------------------------------------------------------------
 
