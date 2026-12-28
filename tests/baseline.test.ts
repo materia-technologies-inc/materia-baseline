@@ -68,7 +68,7 @@ test('a first install is an exact copy, and check passes', () => {
   expect(read('rules/common.md')).toBe('one\ntwo\n');
   expect(JSON.parse(read('manifest.json'))).toMatchObject({ release: '1.2.0', source });
   expect(tool('check')).toMatchObject({ code: 0 });
-  expect(tool('check', '--release')).toMatchObject({ code: 0 });
+  expect(tool('check', '--release', '--from', source)).toMatchObject({ code: 0 });
 });
 
 test('an update changes, adds and removes files', () => {
@@ -148,9 +148,32 @@ test('check --release finds an edit whose hash was written into the manifest too
   manifest.files['top.txt'] = new Bun.CryptoHasher('sha256').update('top\nmine\n').digest('hex');
   writeFileSync(inCopy('manifest.json'), JSON.stringify(manifest));
   expect(tool('check')).toMatchObject({ code: 0 });
-  const checked = tool('check', '--release');
+  const checked = tool('check', '--release', '--from', source);
   expect(checked.code).toBe(1);
   expect(checked.output).toContain('edited: materia-baseline/top.txt');
+});
+
+test('check --release does not believe a manifest that names another source, or something that is not a release', () => {
+  install('1.2.0');
+  // Offline: it stops before it reads materia-baseline.
+  const elsewhere = tool('check', '--release');
+  expect(elsewhere.code).toBe(1);
+  expect(elsewhere.output).toContain('not from https://github.com/materia-technologies-inc/materia-baseline.git');
+  git(source, 'branch', '-f', 'mine', '1.2.0');
+  expect(tool('update', 'mine')).toMatchObject({ code: 0 });
+  const branch = tool('check', '--release', '--from', source);
+  expect(branch.code).toBe(1);
+  expect(branch.output).toContain("'mine', which is not a release");
+});
+
+test('a branch with the name of a release is not taken for it', () => {
+  git(source, 'branch', '-f', '1.2.0', '1.10.0');
+  try {
+    install('1.2.0');
+    expect(read('top.txt')).toBe('top\n');
+  } finally {
+    git(source, 'update-ref', '-d', 'refs/heads/1.2.0');
+  }
 });
 
 test('a directory of the same name that is not a copy is left alone', () => {
@@ -169,7 +192,7 @@ test('a release that does not exist changes nothing', () => {
 });
 
 test('wrong arguments are refused', () => {
-  for (const args of [[], ['upgrade'], ['check', '--relase'], ['update', '--form', source], ['update', '1.2.0', '--from']]) {
+  for (const args of [[], ['upgrade'], ['check', '--relase'], ['check', '--from', source], ['check', '--release', '--from'], ['update', '--form', source], ['update', '1.2.0', '--from']]) {
     const result = tool(...args);
     expect(result.code).toBe(1);
     expect(result.output).toContain('Usage:');

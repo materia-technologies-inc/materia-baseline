@@ -140,23 +140,22 @@ console.log(`✔ Proto ${actualProto}`);
 // ------------------------------------------------------------
 setupDotnetEnvironment();
 
-if (!repositoryOnly) {
-  log('Validating installed .NET SDKs');
+// An older copy of the baseline needs its own SDKs as well.
+log('Validating installed .NET SDKs');
 
-  const installedSdks = getInstalledDotnetSdks();
-  const requiredSdks = requiredDotnetSdks(config.dotnet);
-  const missingSdks = requiredSdks.filter((sdk) => !installedSdks.includes(sdk));
-  if (missingSdks.length > 0) {
-    console.error('❌ dotnet version mismatch');
-    console.error(`   Expected: ${requiredSdks.join(',')}`);
-    console.error(`   Missing:  ${missingSdks.join(',')}`);
-    console.error(`   Installed: ${installedSdks.join(', ') || '(none found)'}`);
-    console.error(`   Fix:      ${remedy}`);
-    process.exit(1);
-  }
-
-  console.log(`✔ dotnet ${requiredSdks.join(',')}`);
+const installedSdks = getInstalledDotnetSdks();
+const requiredSdks = requiredDotnetSdks(config.dotnet);
+const missingSdks = requiredSdks.filter((sdk) => !installedSdks.includes(sdk));
+if (missingSdks.length > 0) {
+  console.error('❌ dotnet version mismatch');
+  console.error(`   Expected: ${requiredSdks.join(',')}`);
+  console.error(`   Missing:  ${missingSdks.join(',')}`);
+  console.error(`   Installed: ${installedSdks.join(', ') || '(none found)'}`);
+  console.error(`   Fix:      ${remedy}`);
+  process.exit(1);
 }
+
+console.log(`✔ dotnet ${requiredSdks.join(',')}`);
 
 // ------------------------------------------------------------
 // Check for non-pinned binaries shadowing proto shims on PATH.

@@ -106,6 +106,8 @@ release.** Today these files live in Chameleon, and ChamTerm copied or retyped w
 
 - [x] The baseline does what Chameleon's bootstrap did that others need: it checks `global.json`, lists superseded
   .NET SDKs and browsers, and sets up a CI runner that serves branches with different pins.
+- [x] What the review of Chameleon's move found in the baseline is fixed: an older copy gets its own .NET SDKs,
+  `check --release` compares with this repository, and a kept runner cleans up without a step that can hang.
 - [ ] Chameleon commits the copy and deletes its originals, before its website is split out.
 - [ ] The website's own repository starts from the baseline.
 
@@ -128,4 +130,4 @@ release.** Today these files live in Chameleon, and ChamTerm copied or retyped w
 
 | Date       | Version | Author              | Change  |
 | :--------- | :------ | :------------------ | :------ |
-| 2026-12-28 | 1.1     | Mark Stega & Claude | **Phase 2 is done**, and Chameleon moves to the baseline before its website is split out (Mark)<br><br>**Phase 1 is done, and ChamTerm uses the first release**<br><br>**One toolchain for every repository, one bootstrap, and a setup script per repository** (Mark)<br><br>**Releases are numbered as Chameleon's are** (Mark), starting at `1.0.0-preview.1`<br><br>**One dependency pull request a week, not Renovate** (Mark)<br><br>**Created**, from the trial of the copy tools and Mark's decisions: public and MIT, a tracked exact copy, a Bun script, ChamTerm first |
+| 2026-12-28 | 1.1     | Mark Stega & Claude | **Phase 3 lists the fixes** from the review of Chameleon's move<br><br>**Phase 2 is done**, and Chameleon moves to the baseline before its website is split out (Mark)<br><br>**Phase 1 is done, and ChamTerm uses the first release**<br><br>**One toolchain for every repository, one bootstrap, and a setup script per repository** (Mark)<br><br>**Releases are numbered as Chameleon's are** (Mark), starting at `1.0.0-preview.1`<br><br>**One dependency pull request a week, not Renovate** (Mark)<br><br>**Created**, from the trial of the copy tools and Mark's decisions: public and MIT, a tracked exact copy, a Bun script, ChamTerm first |

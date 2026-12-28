@@ -166,7 +166,9 @@ describe('a version named outside toolchain.jsonc', () => {
     expect(pinProblems('package.json', '{"name":"x"}', pins)).toEqual([]);
     expect(pinProblems('global.json', '{"sdk":{"version":"10.0.404","rollForward":"latestPatch"}}', pins)).toEqual([]);
     expect(pinProblems('site/global.json', '{"sdk":{"version":"11.0.100"}}', pins)).toEqual([]);
-    expect(pinProblems('global.json', '{"msbuild-sdks":{}}', pins)).toEqual([]);
+    const two = { ...pins, dotnet: '10.0.404,10.0.500' };
+    expect(pinProblems('global.json', '{"sdk":{"version":"10.0.404"}}', two)).toEqual([]);
+    expect(pinProblems('global.json', '{"tools":{"version":"1.2.3"},"sdk":{"version":"10.0.404"}}', pins)).toEqual([]);
   });
 
   test('is reported when it is not, a range included', () => {
@@ -175,6 +177,18 @@ describe('a version named outside toolchain.jsonc', () => {
     expect(pinProblems('package.json', '{"packageManager":"pnpm@11.0.0","devDependencies":{"@types/bun":"^1.4.5"}}', pins)).toHaveLength(2);
     expect(pinProblems('global.json', '{"sdk":{"version":"10.0.300"}}', pins)).toEqual(['global.json: the .NET SDK is 10.0.300, and the pin is 10.0.404']);
     expect(pinProblems('global.json', '{"sdk":{"version":"9.0.100"}}', pins)).toEqual(['global.json: the .NET SDK is 9.0.100, and the pin is one of 10.0.404,11.0.100']);
+  });
+
+  test('is asked for when a global.json names none', () => {
+    for (const text of ['{"msbuild-sdks":{}}', '{"sdk":{"rollForward":"latestPatch"}}', '{"sdk":{},"tools":{"version":"10.0.404"}}']) {
+      expect(pinProblems('global.json', text, pins)).toEqual(['global.json: it names no .NET SDK version, so any SDK is used. Name one of 10.0.404,11.0.100']);
+      expect(withPins('global.json', text, pins)).toBe(text);
+    }
+  });
+
+  test('becomes the last pinned SDK of its major', () => {
+    const two = { ...pins, dotnet: '10.0.404,10.0.500,11.0.100' };
+    expect(withPins('global.json', '{"sdk":{"version":"10.0.300"}}', two)).toBe('{"sdk":{"version":"10.0.500"}}');
   });
 
   test('is corrected in place, and nothing else in the file moves', () => {
