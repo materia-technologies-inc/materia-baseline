@@ -1,0 +1,42 @@
+# Temporary: how a hosted Windows machine reports the wasm-tools workload.
+name: Probe
+on: push
+permissions:
+  contents: read
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        state: [as-is, dotnet-removed]
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+      - name: Before
+        run: |
+          dotnet --list-sdks
+          dotnet workload list
+          reg query HKLM\SOFTWARE\Microsoft\dotnet\InstalledWorkloads /s
+          Get-ChildItem "$env:ProgramFiles\dotnet\packs" -ErrorAction SilentlyContinue | ForEach-Object Name
+          exit 0
+      - if: matrix.state == 'dotnet-removed'
+        run: Remove-Item "$env:ProgramFiles\dotnet" -Recurse -Force
+      - name: Install the machine-wide part
+        run: |
+          . .\baseline\scripts\bootstrap-environment\machine-wide.ps1
+          Install-MachineWide @('10.0.404','11.0.100') @("$env:USERPROFILE\.proto\bin")
+      - name: After
+        run: |
+          dotnet workload list
+          Get-ChildItem "$env:ProgramFiles\dotnet\packs" -ErrorAction SilentlyContinue | ForEach-Object Name
+          exit 0
+      - name: A native WebAssembly build
+        run: |
+          mkdir $env:RUNNER_TEMP\wasm | Set-Location
+          dotnet new blazorwasm -o app
+          dotnet publish app -c Release -p:WasmBuildNative=true
+          if ($LASTEXITCODE -ne 0) { exit 1 }
