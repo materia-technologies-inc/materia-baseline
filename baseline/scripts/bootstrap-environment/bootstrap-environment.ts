@@ -16,7 +16,8 @@
  */
 
 import { createHash } from 'node:crypto';
-import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import process from 'node:process';
 
@@ -288,7 +289,11 @@ if (actualRust !== expectedRust || !isPinnedRustToolchain(initialDefault, expect
     } catch {
       if (process.platform === 'win32') {
         const host = rustHost ? ` --default-host ${rustHost}` : '';
-        run(`powershell -Command "Invoke-WebRequest -Uri 'https://win.rustup.rs' -OutFile rustup-init.exe; .\\rustup-init.exe -y --default-toolchain none${host}; Remove-Item rustup-init.exe"`);
+        const directory = mkdtempSync(join(tmpdir(), 'materia-rustup-'));
+        const installer = join(directory, 'rustup-init.exe');
+        await downloadFile(`https://win.rustup.rs/${process.arch === 'arm64' ? 'aarch64' : 'x86_64'}`, installer);
+        run(`${quoteArg(installer)} -y --default-toolchain none${host}`);
+        rmSync(directory, { recursive: true, force: true });
       } else {
         run(`curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain none`);
       }
@@ -392,9 +397,7 @@ async function ensurePinnedMingw(tag: string, sha256: string): Promise<void> {
       process.exit(1);
     }
 
-    // Windows' own tar (libarchive) reads 7z; a Git Bash tar earlier on PATH does not.
-    const tar = join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe');
-    run(`${quoteArg(tar)} -xf ${quoteArg(archivePath)} -C ${quoteArg(root)}`);
+    run(`${quoteArg(windowsTar())} -xf ${quoteArg(archivePath)} -C ${quoteArg(root)}`);
     rmSync(archivePath, { force: true });
 
     if (!existsSync(join(bin, 'gcc.exe'))) {
@@ -438,12 +441,20 @@ async function downloadFile(url: string, targetPath: string): Promise<void> {
   writeFileSync(targetPath, bytes);
 }
 
+/**
+ * Windows' own tar, which reads zip and 7z; a Git Bash tar earlier on PATH does not. Never Windows PowerShell's
+ * Expand-Archive: started from PowerShell 7, it loads that version's module and fails.
+ */
+function windowsTar(): string {
+  return join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe');
+}
+
 function extractGhArchive(version: string, archivePath: string): void {
   const installRoot = getManagedGhVersionRoot(version);
   mkdirSync(installRoot, { recursive: true });
 
   if (process.platform === 'win32') {
-    run(`powershell -NoProfile -Command "Expand-Archive -Path ${quoteArg(archivePath)} -DestinationPath ${quoteArg(installRoot)} -Force"`);
+    run(`${quoteArg(windowsTar())} -xf ${quoteArg(archivePath)} -C ${quoteArg(installRoot)}`);
     return;
   }
 
