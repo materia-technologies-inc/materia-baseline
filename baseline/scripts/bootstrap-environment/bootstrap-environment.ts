@@ -7,7 +7,7 @@
  * @fileoverview Installs the part of the toolchain that Bun can install: Node, PNPM and Moon through Proto, the one
  * pinned Rust toolchain with its WebAssembly targets, the GitHub CLI, jq, and on Windows x64 the MinGW-w64 gcc.
  *
- * bootstrap.ps1 and bootstrap.sh run first and are the only installers of Proto, Bun and (on Windows) .NET, because
+ * startup.ps1 and startup.sh run first and are the only installers of Proto, Bun and (on Windows) .NET, because
  * Windows locks a running executable. verify-environment.ts runs after and checks everything.
  *
  * Run it through startup.ps1 or startup.sh, with the repository's root as the working directory.
@@ -44,6 +44,7 @@ import {
   getRustHostTriple,
   installProtoTool,
   PROTO_INSTALL_RETRY_DELAYS_MS,
+  PROTO_PLUGINS,
   getRustupHome,
   getRustVersion,
   isPinnedRustToolchain,
@@ -151,6 +152,9 @@ const isToolInstalled = (tool: string, version: string): boolean => existsSync(g
 const skippedInstalls: string[] = [];
 
 for (const [tool, version] of protoManagedPins) {
+  // In Proto's own configuration, because a later terminal or CI step does not have startup's variable.
+  if (!repositoryOnly) attempt(`proto plugin add --to global ${tool} ${PROTO_PLUGINS[tool]}`);
+
   // A failing install is retried, then tolerated only when the version is
   // already unpacked (a --reinstall); a tool still missing stops the phase here.
   if (!forceReinstall && isToolInstalled(tool, version)) {

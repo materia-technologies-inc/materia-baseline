@@ -24,6 +24,7 @@ import {
   installProtoTool,
   isPinnedRustToolchain,
   loadToolchainConfig,
+  PROTO_PLUGINS,
   requiredDotnetSdks,
   toolsMissingShims,
   validateToolchainConfig,
@@ -151,6 +152,11 @@ describe('installing a tool through Proto', () => {
     expect(attempt(5, true).outcome).toBe('failed-but-present');
   });
 
+  test("uses the plugin versions of the pinned Proto, so a new Proto pin needs PROTO_PLUGINS checked", () => {
+    expect(loadToolchainConfig().proto).toBe('0.64.0');
+    expect(Object.keys(PROTO_PLUGINS)).toEqual(['bun', 'node', 'pnpm', 'moon']);
+  });
+
   test('names each tool that has no shim', () => {
     expect(toolsMissingShims(['bun', 'node', 'moon'], (tool) => tool !== 'moon')).toEqual(['moon']);
   });
@@ -184,6 +190,18 @@ describe('a version named outside toolchain.jsonc', () => {
       expect(pinProblems('global.json', text, pins)).toEqual(['global.json: it names no .NET SDK version, so any SDK is used. Name one of 10.0.404,11.0.100']);
       expect(withPins('global.json', text, pins)).toBe(text);
     }
+  });
+
+  test('is found in a global.json with comments, other versions and objects before it', () => {
+    const file = (version: string) => `{
+      // "sdk": { "version": "9.0.100" },
+      "msbuild-sdks": { "sdk": { "version": "1.0.0" }, "version": "2.0.0" },
+      "sdk": { /* "version": "9.0.200" */ "paths": [".dotnet", "$host$"], "x": { "version": "3.0.0" }, "errorMessage": "see \\"version\\": {",
+        "version": "${version}" }
+    }`;
+    expect(pinProblems('global.json', file('10.0.300'), pins)).toEqual(['global.json: the .NET SDK is 10.0.300, and the pin is 10.0.404']);
+    expect(withPins('global.json', file('10.0.300'), pins)).toBe(file('10.0.404'));
+    expect(pinProblems('global.json', '{ // "sdk": { "version": "10.0.404" }\n}', pins)).toHaveLength(1);
   });
 
   test('becomes the last pinned SDK of its major', () => {

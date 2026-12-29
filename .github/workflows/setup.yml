@@ -44,6 +44,13 @@ jobs:
           $output = .\baseline\startup.ps1 -NoElevate *>&1 | Out-String
           $output
           if ($output -cmatch 'administrator rights|not (found|installed)|Installing (Proto|Bun)') { throw 'The second run found work to do.' }
+      - name: A later terminal can download Proto's plugins again
+        run: |
+          Remove-Item "$env:USERPROFILE\.proto\plugins" -Recurse
+          foreach ($tool in 'bun', 'node', 'pnpm', 'moon') {
+            & "$env:USERPROFILE\.proto\shims\$tool.exe" --version
+            if ($LASTEXITCODE -ne 0) { throw "$tool does not run." }
+          }
       - name: As an older copy
         run: |
           Set-Content "$env:USERPROFILE\.materia\baseline-release" '9.0.0'
@@ -56,10 +63,12 @@ jobs:
         run: |
           $text = Get-Content -Raw baseline\toolchain.jsonc
           Set-Content baseline\toolchain.jsonc ($text -replace '("dotnet": ")[^,"]+', '${1}10.0.100')
+          $before = (Get-FileHash "$env:ProgramFiles\dotnet\dotnet.exe").Hash
           $output = .\baseline\startup.ps1 -NoElevate *>&1 | Out-String
           $output
           if ($output -notmatch 'left alone' -or $output -match 'Enforcing Rust toolchain') { throw 'An older copy changed the machine.' }
           if (-not (Test-Path "$env:ProgramFiles\dotnet\sdk\10.0.100")) { throw 'Its .NET SDK was not installed.' }
+          if ((Get-FileHash "$env:ProgramFiles\dotnet\dotnet.exe").Hash -ne $before) { throw 'It replaced the newer dotnet.exe.' }
 
   unix:
     strategy:
@@ -99,7 +108,10 @@ jobs:
           grep '^  ' commands.txt > install.sh
           grep -q 'version 10.0.100' install.sh
           if grep -q 'version 11' install.sh; then echo "It asked for an SDK that is here." >&2; exit 1; fi
+          dotnet="$(sed -n 's/.*--install-dir "\([^"]*\)".*/\1/p' install.sh)/dotnet"
+          newer="$(cksum "$dotnet")"
           bash -e install.sh
+          [ "$(cksum "$dotnet")" = "$newer" ] || { echo "It replaced the newer dotnet." >&2; exit 1; }
           bash baseline/startup.sh 2>&1 | tee output.txt
           grep 'left alone' output.txt
           cp pins.jsonc baseline/toolchain.jsonc
@@ -115,9 +127,11 @@ jobs:
           if grep 'Setting up this repository' output.txt; then echo "It ran the repository's own steps." >&2; exit 1; fi
           [ "$(cat ~/.materia/baseline-release)" = 9.0.0 ]
           [ "$(cat ~/.bashrc ~/.zshrc 2>/dev/null | cksum)" = "$before" ]
-      - name: A new terminal finds the pinned tools
+      - name: A new terminal finds the pinned tools, and can download Proto's plugins again
         run: |
           if [ "$(uname -s)" = Darwin ]; then profile=.zshrc; run=zsh; else profile=.bashrc; run=bash; fi
           # A non-interactive shell does not read its profile, and Ubuntu's stops early in one.
           env -i HOME="$HOME" PATH=/usr/bin:/bin "$run" -ic 'command -v bun gh jq cargo dotnet' | tee found.txt
           grep -q '/.proto/shims/bun' found.txt && grep -q '/.materia/tools/gh/' found.txt && grep -q '/.materia/tools/jq/' found.txt
+          rm -r ~/.proto/plugins
+          env -i HOME="$HOME" PATH=/usr/bin:/bin "$run" -ic 'bun --version && node --version && pnpm --version && moon --version'

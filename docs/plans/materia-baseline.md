@@ -3,10 +3,10 @@ kind: plan
 scope: materia
 status: draft
 confidence: medium
-version: '1.1'
+version: '1.2'
 created: 2026-12-28
-updated: 2026-12-28
-last-reviewed: 2026-12-28
+updated: 2026-12-29
+last-reviewed: 2026-12-29
 owners:
   - Mark Stega
 open-questions: []
@@ -108,6 +108,8 @@ release.** Today these files live in Chameleon, and ChamTerm copied or retyped w
   .NET SDKs and browsers, and sets up a CI runner that serves branches with different pins.
 - [x] What the review of Chameleon's move found in the baseline is fixed: an older copy gets its own .NET SDKs,
   `check --release` compares with this repository, and a kept runner cleans up without a step that can hang.
+- [x] A new machine can be set up after Proto's makers renamed themselves, and the smaller defects from the review of
+  Chameleon's second update are fixed.
 - [ ] Chameleon commits the copy and deletes its originals, before its website is split out.
 - [ ] The website's own repository starts from the baseline.
 
@@ -130,4 +132,5 @@ release.** Today these files live in Chameleon, and ChamTerm copied or retyped w
 
 | Date       | Version | Author              | Change  |
 | :--------- | :------ | :------------------ | :------ |
+| 2026-12-29 | 1.2     | Mark Stega & Claude | **Phase 3 lists the fix** for Proto's plugins, which moved to a new address |
 | 2026-12-28 | 1.1     | Mark Stega & Claude | **Phase 3 lists the fixes** from the review of Chameleon's move<br><br>**Phase 2 is done**, and Chameleon moves to the baseline before its website is split out (Mark)<br><br>**Phase 1 is done, and ChamTerm uses the first release**<br><br>**One toolchain for every repository, one bootstrap, and a setup script per repository** (Mark)<br><br>**Releases are numbered as Chameleon's are** (Mark), starting at `1.0.0-preview.1`<br><br>**One dependency pull request a week, not Renovate** (Mark)<br><br>**Created**, from the trial of the copy tools and Mark's decisions: public and MIT, a tracked exact copy, a Bun script, ChamTerm first |
