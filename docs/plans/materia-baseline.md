@@ -3,7 +3,7 @@ kind: plan
 scope: materia
 status: draft
 confidence: medium
-version: '1.2'
+version: '1.3'
 created: 2026-12-28
 updated: 2026-12-29
 last-reviewed: 2026-12-29
@@ -89,27 +89,45 @@ release.** Today these files live in Chameleon, and ChamTerm copied or retyped w
 
 ## Phases
 
+Each phase names the releases made for it. A pull request that is meant for a release adds that release here.
+
 ### Phase 1: The first release
 
 - [x] The toolchain and bootstrap are here, without Chameleon's own steps.
 - [x] The style guide and the common agent rules are here.
 - [x] The copy tool installs, checks and updates, with tests for a local edit, a clash and CRLF files.
-- [x] `1.0.0-preview.1` sets up a clean Windows, macOS and Linux machine.
+- [x] `1.0.0-preview.1` (2026-12-28, #1) holds all of this, and sets up a clean Windows, macOS and Linux machine.
 
 ### Phase 2: ChamTerm uses it
 
 - [x] ChamTerm commits the copy, and its own `toolchain.jsonc`, retyped rules and typed-in versions go.
-- [x] A second release reaches ChamTerm as a pull request.
+- [x] `1.0.0-preview.2` (2026-12-28, #2): the setup checks that the .NET `wasm-tools` workload's files are there, and the
+  README says how a repository starts using the baseline.
+- [x] That second release reaches ChamTerm as a pull request.
 - [x] CI is green on every platform, and an outside contributor can build without Materia's credentials.
 
 ### Phase 3: Chameleon and its website use it
 
-- [x] The baseline does what Chameleon's bootstrap did that others need: it checks `global.json`, lists superseded
-  .NET SDKs and browsers, and sets up a CI runner that serves branches with different pins.
-- [x] What the review of Chameleon's move found in the baseline is fixed: an older copy gets its own .NET SDKs,
-  `check --release` compares with this repository, and a kept runner cleans up without a step that can hang.
-- [x] A new machine can be set up after Proto's makers renamed themselves, and the smaller defects from the review of
-  Chameleon's second update are fixed.
+- [x] `1.0.0-preview.3` (2026-12-28, #3): the baseline does what Chameleon's bootstrap did that others need. It checks
+  `global.json`, lists superseded .NET SDKs and browsers, and sets up a CI runner that serves branches with different
+  pins.
+- [x] `1.0.0-preview.4` (2026-12-28, #4) fixes what the review of Chameleon's move found: an older copy gets its own .NET
+  SDKs, `check --release` compares with this repository, `verify-pins` asks for a version in a `global.json` that names
+  none, and a kept runner cleans up without a step that can hang.
+- [x] `1.0.0-preview.5` (2026-12-29, #5): a new machine can be set up after Proto's makers renamed themselves. The first
+  downloads are tried three times, an older .NET SDK leaves a newer `dotnet` program alone, and `verify-pins` reads any
+  valid `global.json`.
+- [ ] The next release fixes what the review of `1.0.0-preview.5` in Chameleon left. None of it stops a setup with today's
+  pins:
+  - [ ] `bootstrap-environment.ts` sets `PROTO_BUILTIN_REGISTRY_NAMESPACE` itself, for a repository that runs it without
+    the startup script. Its comment and the README say that `proto install`, `regen`, `clean` and `status` do not read
+    the address the setup records. Chameleon's `builder.ts` then drops its own line.
+  - [ ] A preview .NET SDK ranks below its own release. `startup.sh` ranks it above, and `machine-wide.ps1` calls the two
+    equal, so the wrong `dotnet` program can stay.
+  - [ ] `startup.sh` prints its `dotnet-install` commands with the oldest SDK first, whatever the order of the pins.
+  - [ ] The prune removes a pack and its workload record together. Its deadline can fall between them, and the record
+    then stays for good.
+  - [ ] `startup.ps1` shows why the Proto installer failed first, not the "already exists" that a retry can end with.
 - [ ] Chameleon commits the copy and deletes its originals, before its website is split out.
 - [ ] The website's own repository starts from the baseline.
 
@@ -132,5 +150,5 @@ release.** Today these files live in Chameleon, and ChamTerm copied or retyped w
 
 | Date       | Version | Author              | Change  |
 | :--------- | :------ | :------------------ | :------ |
-| 2026-12-29 | 1.2     | Mark Stega & Claude | **Phase 3 lists the fix** for Proto's plugins, which moved to a new address |
+| 2026-12-29 | 1.3     | Mark Stega & Claude | **Every release is listed under the phase it was made for** (Mark), with its date and pull request<br><br>**Phase 3 lists what the review of `1.0.0-preview.5` left** for the next release<br><br>**Phase 3 lists the fix** for Proto's plugins, which moved to a new address |
 | 2026-12-28 | 1.1     | Mark Stega & Claude | **Phase 3 lists the fixes** from the review of Chameleon's move<br><br>**Phase 2 is done**, and Chameleon moves to the baseline before its website is split out (Mark)<br><br>**Phase 1 is done, and ChamTerm uses the first release**<br><br>**One toolchain for every repository, one bootstrap, and a setup script per repository** (Mark)<br><br>**Releases are numbered as Chameleon's are** (Mark), starting at `1.0.0-preview.1`<br><br>**One dependency pull request a week, not Renovate** (Mark)<br><br>**Created**, from the trial of the copy tools and Mark's decisions: public and MIT, a tracked exact copy, a Bun script, ChamTerm first |
