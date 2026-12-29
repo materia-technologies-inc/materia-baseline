@@ -84,7 +84,10 @@ function Install-MachineWide([string[]]$Sdks, [string[]]$PathEntries, [switch]$D
             foreach ($sdk in $Sdks) {
                 if (Test-Path "$root\sdk\$sdk") { continue }
                 Write-Host "Installing the .NET SDK $sdk into $root"
-                & $installer -Version $sdk -InstallDir $root -NoPath
+                # The dotnet program beside a newer SDK is that SDK's, and an older one could not run it.
+                $newer = @(Get-ChildItem "$root\sdk" -ErrorAction SilentlyContinue | Where-Object {
+                    $_.Name -match '^\d+\.\d+\.\d+' -and [version]$Matches[0] -gt [version]($sdk -replace '-.*') })
+                & $installer -Version $sdk -InstallDir $root -NoPath -SkipNonVersionedFiles:($newer.Count -gt 0)
             }
         }
         finally {

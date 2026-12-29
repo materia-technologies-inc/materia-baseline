@@ -47,9 +47,19 @@ function Invoke-Checked([string]$What, [scriptblock]$Action) {
     if ($LASTEXITCODE -ne 0) { throw "$What failed (exit code $LASTEXITCODE)." }
 }
 
+# Runs a download up to three times, waiting longer each time.
+function Invoke-WithRetries([scriptblock]$Download) {
+    foreach ($pause in 5, 15) {
+        try { & $Download; return }
+        catch { Write-Host "$_ Trying again in $pause seconds." -ForegroundColor Yellow }
+        Start-Sleep -Seconds $pause
+    }
+    & $Download
+}
+
 function Install-PinnedBun {
     if ((Get-InstalledVersion "$shims\bun.exe") -eq $env:PROTO_BUN_VERSION) { return }
-    Invoke-Checked "Installing Bun $env:PROTO_BUN_VERSION" { & "$protoBin\proto.exe" install bun $env:PROTO_BUN_VERSION }
+    Invoke-WithRetries { Invoke-Checked "Installing Bun $env:PROTO_BUN_VERSION" { & "$protoBin\proto.exe" install bun $env:PROTO_BUN_VERSION } }
     if ((Get-InstalledVersion "$shims\bun.exe") -ne $env:PROTO_BUN_VERSION) { throw "Bun $env:PROTO_BUN_VERSION is not there after installing it." }
 }
 
@@ -66,6 +76,9 @@ $pathEntries = @("$tools\gh\$(Get-Pin 'gh')\bin", "$env:ProgramFiles\GitHub CLI"
 
 # Proto's shim runs this Bun whatever .prototools says; a new checkout has none.
 $env:PROTO_BUN_VERSION = Get-Pin 'bun'
+# Proto's makers renamed themselves, and the address this Proto has for its plugins refuses downloads.
+# bootstrap-environment.ts records the new one for the four tools; this covers what comes before, and Proto's own plugins.
+$env:PROTO_BUILTIN_REGISTRY_NAMESPACE = 'titon'
 $env:PATH = "$shims;$protoBin;$env:PATH"
 
 # A machine set up with a newer baseline than this copy is left alone, but for the .NET SDKs this copy pins: they
@@ -118,7 +131,7 @@ if (-not $older) {
         Write-Host ''
         Write-Host "=== Installing Proto $proto ===" -ForegroundColor Cyan
         # Without the version as an argument, this script installs the latest.
-        Invoke-Expression "& { $(Invoke-RestMethod https://moonrepo.dev/install/proto.ps1) } $proto"
+        Invoke-WithRetries { Invoke-Expression "& { $(Invoke-RestMethod https://moonrepo.dev/install/proto.ps1) } $proto" }
         if ((Get-InstalledVersion "$protoBin\proto.exe") -ne $proto) { throw "Proto $proto is not there after installing it. Close programs that use it, and run this again." }
     }
     Install-PinnedBun

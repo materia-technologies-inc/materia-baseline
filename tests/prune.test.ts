@@ -122,6 +122,16 @@ test('delete mode removes the superseded versions, logs each with its size, and 
   });
 });
 
+test('no removal starts after the deadline, and the rest is left whole for the next run', async () => {
+  await withFixture(async (inputs, root) => {
+    const plan = await planPrune(inputs, quiet);
+    const lines: string[] = [];
+    expect(await executePlan(plan, 'delete', (l) => lines.push(l), quiet, Date.now())).toEqual({ removedBytes: 0, failures: 0 });
+    for (const path of SUPERSEDED) assert.ok(await exists(`${root}/${path}`), `${path} was removed after the deadline`);
+    expect(lines.at(-1)).toContain(`in 0 path(s); ${SUPERSEDED.length} left for the next run`);
+  });
+});
+
 test('a runtime newer than any kept SDK bundles is kept', async () => {
   await withFixture(async (inputs) => {
     await mkdir(`${inputs.dotnetRoot}/shared/Microsoft.NETCore.App/10.0.13`);
