@@ -126,7 +126,7 @@ Each phase names the releases made for it. A pull request that is meant for a re
   - [x] `startup.sh` prints its `dotnet-install` commands with the oldest SDK first, whatever the order of the pins.
   - [x] The prune removes a pack and its workload record together, even when its deadline falls between them.
   - [x] `startup.ps1` ends with the first error when every try of a download fails, not with what that try left behind.
-- [ ] Chameleon commits the copy and deletes its originals, before its website is split out.
+- [x] Chameleon commits the copy and deletes its originals, before its website is split out.
 - [ ] The website's own repository starts from the baseline.
 
 ### Later
@@ -148,5 +148,5 @@ Each phase names the releases made for it. A pull request that is meant for a re
 
 | Date       | Version | Author              | Change  |
 | :--------- | :------ | :------------------ | :------ |
-| 2026-12-29 | 1.3     | Mark Stega & Claude | **Every release is listed under the phase it was made for** (Mark), with its date and pull request<br><br>**`1.0.0-preview.6` is prepared, and waits** (Mark): it fixes what the review of `1.0.0-preview.5` left<br><br>**Phase 3 lists the fix** for Proto's plugins, which moved to a new address |
+| 2026-12-29 | 1.3     | Mark Stega & Claude | **Chameleon uses the shared guide and rules, and its originals are deleted** (Chameleon pull request #1491)<br><br>**Every release is listed under the phase it was made for** (Mark), with its date and pull request<br><br>**`1.0.0-preview.6` is prepared, and waits** (Mark): it fixes what the review of `1.0.0-preview.5` left<br><br>**Phase 3 lists the fix** for Proto's plugins, which moved to a new address |
 | 2026-12-28 | 1.1     | Mark Stega & Claude | **Phase 3 lists the fixes** from the review of Chameleon's move<br><br>**Phase 2 is done**, and Chameleon moves to the baseline before its website is split out (Mark)<br><br>**Phase 1 is done, and ChamTerm uses the first release**<br><br>**One toolchain for every repository, one bootstrap, and a setup script per repository** (Mark)<br><br>**Releases are numbered as Chameleon's are** (Mark), starting at `1.0.0-preview.1`<br><br>**One dependency pull request a week, not Renovate** (Mark)<br><br>**Created**, from the trial of the copy tools and Mark's decisions: public and MIT, a tracked exact copy, a Bun script, ChamTerm first |
