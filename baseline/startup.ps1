@@ -47,14 +47,19 @@ function Invoke-Checked([string]$What, [scriptblock]$Action) {
     if ($LASTEXITCODE -ne 0) { throw "$What failed (exit code $LASTEXITCODE)." }
 }
 
-# Runs a download up to three times, waiting longer each time.
+# Runs a download up to three times, waiting longer each time. When all fail, it throws the first error: a later one can
+# be about what the first try left behind.
 function Invoke-WithRetries([scriptblock]$Download) {
-    foreach ($pause in 5, 15) {
+    $first = $null
+    foreach ($pause in 5, 15, 0) {
         try { & $Download; return }
-        catch { Write-Host "$_ Trying again in $pause seconds." -ForegroundColor Yellow }
+        catch {
+            if (-not $first) { $first = $_ }
+            if ($pause -eq 0) { Write-Host "$_" -ForegroundColor Yellow; throw $first }
+            Write-Host "$_ Trying again in $pause seconds." -ForegroundColor Yellow
+        }
         Start-Sleep -Seconds $pause
     }
-    & $Download
 }
 
 function Install-PinnedBun {

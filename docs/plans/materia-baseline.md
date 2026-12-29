@@ -117,17 +117,15 @@ Each phase names the releases made for it. A pull request that is meant for a re
 - [x] `1.0.0-preview.5` (2026-12-29, #5): a new machine can be set up after Proto's makers renamed themselves. The first
   downloads are tried three times, an older .NET SDK leaves a newer `dotnet` program alone, and `verify-pins` reads any
   valid `global.json`.
-- [ ] The next release fixes what the review of `1.0.0-preview.5` in Chameleon left. None of it stops a setup with today's
-  pins:
-  - [ ] `bootstrap-environment.ts` sets `PROTO_BUILTIN_REGISTRY_NAMESPACE` itself, for a repository that runs it without
-    the startup script. Its comment and the README say that `proto install`, `regen`, `clean` and `status` do not read
-    the address the setup records. Chameleon's `builder.ts` then drops its own line.
-  - [ ] A preview .NET SDK ranks below its own release. `startup.sh` ranks it above, and `machine-wide.ps1` calls the two
-    equal, so the wrong `dotnet` program can stay.
-  - [ ] `startup.sh` prints its `dotnet-install` commands with the oldest SDK first, whatever the order of the pins.
-  - [ ] The prune removes a pack and its workload record together. Its deadline can fall between them, and the record
-    then stays for good.
-  - [ ] `startup.ps1` shows why the Proto installer failed first, not the "already exists" that a retry can end with.
+- [ ] `1.0.0-preview.6` (#6) fixes what the review of `1.0.0-preview.5` in Chameleon left. Its pull request stays open
+  until a repository needs it or something else joins it (Mark), since none of this stops a setup with today's pins:
+  - [x] `bootstrap-environment.ts` sets `PROTO_BUILTIN_REGISTRY_NAMESPACE` itself, for a repository that runs it without
+    the startup script. The README names the `proto` commands that need it. Chameleon's `builder.ts` can then drop its
+    own line.
+  - [x] A preview .NET SDK ranks below its own release, so the newer one's `dotnet` program stays.
+  - [x] `startup.sh` prints its `dotnet-install` commands with the oldest SDK first, whatever the order of the pins.
+  - [x] The prune removes a pack and its workload record together, even when its deadline falls between them.
+  - [x] `startup.ps1` ends with the first error when every try of a download fails, not with what that try left behind.
 - [ ] Chameleon commits the copy and deletes its originals, before its website is split out.
 - [ ] The website's own repository starts from the baseline.
 
@@ -150,5 +148,5 @@ Each phase names the releases made for it. A pull request that is meant for a re
 
 | Date       | Version | Author              | Change  |
 | :--------- | :------ | :------------------ | :------ |
-| 2026-12-29 | 1.3     | Mark Stega & Claude | **Every release is listed under the phase it was made for** (Mark), with its date and pull request<br><br>**Phase 3 lists what the review of `1.0.0-preview.5` left** for the next release<br><br>**Phase 3 lists the fix** for Proto's plugins, which moved to a new address |
+| 2026-12-29 | 1.3     | Mark Stega & Claude | **Every release is listed under the phase it was made for** (Mark), with its date and pull request<br><br>**`1.0.0-preview.6` is prepared, and waits** (Mark): it fixes what the review of `1.0.0-preview.5` left<br><br>**Phase 3 lists the fix** for Proto's plugins, which moved to a new address |
 | 2026-12-28 | 1.1     | Mark Stega & Claude | **Phase 3 lists the fixes** from the review of Chameleon's move<br><br>**Phase 2 is done**, and Chameleon moves to the baseline before its website is split out (Mark)<br><br>**Phase 1 is done, and ChamTerm uses the first release**<br><br>**One toolchain for every repository, one bootstrap, and a setup script per repository** (Mark)<br><br>**Releases are numbered as Chameleon's are** (Mark), starting at `1.0.0-preview.1`<br><br>**One dependency pull request a week, not Renovate** (Mark)<br><br>**Created**, from the trial of the copy tools and Mark's decisions: public and MIT, a tracked exact copy, a Bun script, ChamTerm first |

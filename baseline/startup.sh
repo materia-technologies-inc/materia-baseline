@@ -85,10 +85,13 @@ missing_sdks() {
   for sdk in $SDKS; do [ -d "$1/sdk/$sdk" ] || printf '%s ' "$sdk"; done
 }
 
+# SDK versions, one a line, oldest first. A preview comes before its release: -zz sorts after -preview and -rc.
+sort_sdks() { sed -e '/^$/d' -e '/-/!s/$/-zz/' | sort -V | sed 's/-zz$//'; }
+
 # Whether directory $1 has an SDK newer than $2, whose dotnet program must then stay.
 has_newer_sdk() {
   local newest
-  newest="$({ ls "$1/sdk" 2>/dev/null | grep '^[0-9]'; echo "$2"; } | sort -V | tail -n 1)"
+  newest="$({ ls "$1/sdk" 2>/dev/null | grep '^[0-9]'; echo "$2"; } | sort_sdks | tail -n 1)"
   [ "$newest" != "$2" ]
 }
 
@@ -127,7 +130,8 @@ require_dotnet() {
       echo "Install the missing ones, then run this again:"
       echo
       echo "  curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh"
-      for sdk in $(missing_sdks "$target"); do
+      # Oldest first, so that the newest SDK's dotnet program is the one that stays.
+      for sdk in $(missing_sdks "$target" | tr ' ' '\n' | sort_sdks); do
         keep=""
         if has_newer_sdk "$target" "$sdk"; then keep=" --skip-non-versioned-files"; fi
         echo "  ${as_root}bash /tmp/dotnet-install.sh --version $sdk --install-dir \"$target\"$keep"

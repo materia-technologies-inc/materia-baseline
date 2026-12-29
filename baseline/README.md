@@ -45,7 +45,9 @@ bash materia-baseline/startup.sh      # macOS and Linux
   whatever the runner had, and leaves out the shell profiles and the repository's own steps. Proto versions unused for
   30 days are removed, except inside a job.
 - **Proto's plugins come from a new address.** Proto's makers renamed themselves, and Proto 0.64.0 still asks the old
-  one, which refuses downloads. The scripts write the new address into `~/.proto/.prototools`, for every checkout.
+  one, which refuses downloads. The scripts write the new address into `~/.proto/.prototools`, which is enough to run the
+  tools in every checkout. `proto install`, `regen`, `clean` and `status` do not read it there: before running one
+  yourself, set `PROTO_BUILTIN_REGISTRY_NAMESPACE=titon`.
 - **Superseded .NET SDKs and Playwright browsers** are listed on macOS and Linux, and deleted only when
   `MATERIA_PRUNE_TOOLCHAINS` or the first line of `~/.materia/prune-toolchains` is `delete`; `off` skips the step.
 - **A repository's own steps** go in its `scripts/setup-repository.ts`, which runs last.

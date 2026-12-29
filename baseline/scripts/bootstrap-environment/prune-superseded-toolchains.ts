@@ -48,6 +48,8 @@ export interface PruneCandidate {
   path: string;
   bytes: number;
   reason: string;
+  /** Goes with the candidate before it, as a pack's workload record does: a later run would not find it alone. */
+  withPrevious?: boolean;
 }
 
 export interface PrunePlan {
@@ -284,6 +286,7 @@ async function planDotnet(inputs: PruneInputs, plan: PrunePlan): Promise<void> {
             path: recordDir,
             bytes: await diskBytes(recordDir),
             reason: `workload record of the pack above (bands ${bands.join(', ')}, none installed)`,
+            withPrevious: true,
           });
         }
       }
@@ -437,7 +440,7 @@ export async function executePlan(
       log(`[PRUNE] would remove ${formatBytes(c.bytes).padStart(10)}  ${c.path}  (${c.reason})`);
       continue;
     }
-    if (Date.now() >= deadline) {
+    if (left > 0 || (Date.now() >= deadline && !c.withPrevious)) {
       left++;
       continue;
     }
