@@ -5,7 +5,7 @@
 
 /** Runs the copy tool as a repository would, against a small baseline with three releases and a preview. */
 
-import { afterAll, beforeAll, beforeEach, expect, test } from 'bun:test';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -189,6 +189,76 @@ test('a release that does not exist changes nothing', () => {
   expect(tool('update', '9.9.9').code).toBe(1);
   expect(JSON.parse(read('manifest.json')).release).toBe('1.2.0');
   expect(tool('check')).toMatchObject({ code: 0 });
+});
+
+describe('a skill', () => {
+  const SKILL = 'skills/demo/SKILL.md';
+  const placed = () => join(repository, '.claude', SKILL);
+  const skills = () => join(root, 'skills-source');
+  const take = (tag: string) => tool('update', tag, '--from', skills());
+
+  beforeAll(() => {
+    mkdirSync(join(skills(), 'baseline', 'skills', 'demo'), { recursive: true });
+    git(skills(), 'init', '-q', '-b', 'main');
+    writeFileSync(join(skills(), '.gitattributes'), '* text=auto eol=lf\n');
+    const tag = (name: string, skill: string | null) => {
+      writeFileSync(join(skills(), 'baseline', 'top.txt'), `${name}\n`);
+      if (skill === null) rmSync(join(skills(), 'baseline', SKILL));
+      else writeFileSync(join(skills(), 'baseline', SKILL), skill);
+      writeFileSync(join(skills(), 'baseline', 'skills', 'demo', 'help.md'), 'help\n');
+      git(skills(), 'add', '-A');
+      git(skills(), 'commit', '-qm', name);
+      git(skills(), 'tag', name);
+    };
+    tag('1.0.0', 'one\n');
+    tag('1.1.0', 'two\n');
+    tag('1.2.0', null);
+  });
+
+  test('is placed where Claude Code finds it, moves with an update, and goes when the release drops it', () => {
+    expect(take('1.0.0')).toMatchObject({ code: 0 });
+    expect(readFileSync(placed(), 'utf8')).toBe('one\n');
+    expect(existsSync(join(repository, '.claude/skills/demo/help.md'))).toBe(false);
+    expect(tool('check')).toMatchObject({ code: 0 });
+    expect(take('1.1.0')).toMatchObject({ code: 0 });
+    expect(readFileSync(placed(), 'utf8')).toBe('two\n');
+    expect(tool('check', '--release', '--from', skills())).toMatchObject({ code: 0 });
+    expect(take('1.2.0')).toMatchObject({ code: 0 });
+    expect(existsSync(placed())).toBe(false);
+    expect(tool('check')).toMatchObject({ code: 0 });
+  });
+
+  test('that was edited where it is placed fails the check, and update keeps the edit', () => {
+    take('1.0.0');
+    appendFileSync(placed(), 'mine\n');
+    expect(tool('check')).toMatchObject({ code: 1, output: expect.stringContaining('edited: .claude/skills/demo/SKILL.md') });
+    expect(take('1.1.0').code).toBe(1);
+    expect(readFileSync(placed(), 'utf8')).toBe('one\nmine\n');
+    expect(read('top.txt')).toBe('1.0.0\n');
+  });
+
+  test('of the same name that the repository already has is left alone', () => {
+    mkdirSync(join(repository, '.claude/skills/demo'), { recursive: true });
+    writeFileSync(placed(), 'mine\n');
+    expect(take('1.0.0')).toMatchObject({ code: 1, output: expect.stringContaining('.claude/skills/demo/SKILL.md') });
+    expect(readFileSync(placed(), 'utf8')).toBe('mine\n');
+    expect(existsSync(inCopy('top.txt'))).toBe(false);
+  });
+
+  test('that an older copy tool did not place fails the check, and the same update again places it', () => {
+    take('1.0.0');
+    rmSync(placed());
+    expect(tool('check')).toMatchObject({ code: 1, output: expect.stringContaining('update 1.0.0') });
+    expect(take('1.0.0')).toMatchObject({ code: 0 });
+    expect(tool('check')).toMatchObject({ code: 0 });
+  });
+
+  test('with CRLF line endings is not an edit', () => {
+    take('1.0.0');
+    writeFileSync(placed(), 'one\r\n');
+    expect(tool('check')).toMatchObject({ code: 0 });
+    expect(take('1.1.0')).toMatchObject({ code: 0 });
+  });
 });
 
 test('wrong arguments are refused', () => {

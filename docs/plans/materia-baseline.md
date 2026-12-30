@@ -3,9 +3,9 @@ kind: plan
 scope: materia
 status: draft
 confidence: medium
-version: '1.3'
+version: '1.4'
 created: 2026-12-28
-updated: 2026-12-29
+updated: 2026-12-30
 last-reviewed: 2026-12-29
 owners:
   - Mark Stega
@@ -53,6 +53,7 @@ release.** Today these files live in Chameleon, and ChamTerm copied or retyped w
 - [ ] The toolchain: `toolchain.jsonc`, the bootstrap, the startup and verify scripts, and the pages describing them.
 - [ ] The common documentation guides.
 - [ ] The agent rules every repository's `CLAUDE.md` needs.
+- [ ] The skills that are not about one product: filing issues and reviewing prose.
 - [ ] The tool that copies, checks and updates the baseline.
 
 ## Design
@@ -65,6 +66,9 @@ release.** Today these files live in Chameleon, and ChamTerm copied or retyped w
   written by the script and checked in the same way.
 - **Agent rules** are imported: a repository's `CLAUDE.md` imports the common rules from `materia-baseline/`, then adds
   its own.
+- **Skills** hold what is the same everywhere, and read what is particular from the repository's own files. Claude Code
+  finds a skill only in `.claude/skills/`, so the script writes each `SKILL.md` there too and checks it. Chameleon's
+  `adversarial-review` and `chameleon-artwork` stay in Chameleon (Mark), as do the skills about its demos and website.
 - **There is one toolchain, for every repository** (Mark). The tools are installed once per machine, so a list per
   repository would add a choice that a machine cannot honor. Every Materia machine gets all of it. A CI job installs
   only what it needs, in the versions the shared `toolchain.jsonc` names, and an outside contributor installs the three
@@ -117,8 +121,12 @@ Each phase names the releases made for it. A pull request that is meant for a re
 - [x] `1.0.0-preview.5` (2026-12-29, #5): a new machine can be set up after Proto's makers renamed themselves. The first
   downloads are tried three times, an older .NET SDK leaves a newer `dotnet` program alone, and `verify-pins` reads any
   valid `global.json`.
-- [ ] `1.0.0-preview.6` (#6) fixes what the review of `1.0.0-preview.5` in Chameleon left. Its pull request stays open
-  until a repository needs it or something else joins it (Mark), since none of this stops a setup with today's pins:
+- [ ] `1.0.0-preview.6` (#6) brings the first shared skills, which ChamTerm needs (Mark), and fixes what the review of
+  `1.0.0-preview.5` in Chameleon left:
+  - [x] `repository-issue`, from Chameleon's `chameleon-issue`: each repository names its own areas and sources. The
+    scripts that label fixed issues and close them on a trunk stay in Chameleon.
+  - [x] `style-review`, without the report that Chameleon's website shows.
+  - [x] The copy tool writes each `SKILL.md` to `.claude/skills/` and checks it.
   - [x] `bootstrap-environment.ts` sets `PROTO_BUILTIN_REGISTRY_NAMESPACE` itself, for a repository that runs it without
     the startup script. The README names the `proto` commands that need it. Chameleon's `builder.ts` can then drop its
     own line.
@@ -127,6 +135,8 @@ Each phase names the releases made for it. A pull request that is meant for a re
   - [x] The prune removes a pack and its workload record together, even when its deadline falls between them.
   - [x] `startup.ps1` ends with the first error when every try of a download fails, not with what that try left behind.
 - [x] Chameleon commits the copy and deletes its originals, before its website is split out.
+- [ ] ChamTerm takes `1.0.0-preview.6`, and gets its issue vocabulary and labels.
+- [ ] Chameleon takes `1.0.0-preview.6`, moves its own half of the two skills into its own files, and deletes the rest.
 - [ ] The website's own repository starts from the baseline.
 
 ### Later
@@ -148,5 +158,6 @@ Each phase names the releases made for it. A pull request that is meant for a re
 
 | Date       | Version | Author              | Change  |
 | :--------- | :------ | :------------------ | :------ |
+| 2026-12-30 | 1.4     | Mark Stega & Claude | **Two of Chameleon's skills move here, in `1.0.0-preview.6`** (Mark): filing issues, renamed `repository-issue`, and `style-review` |
 | 2026-12-29 | 1.3     | Mark Stega & Claude | **Chameleon uses the shared guide and rules, and its originals are deleted** (Chameleon pull request #1491)<br><br>**Every release is listed under the phase it was made for** (Mark), with its date and pull request<br><br>**`1.0.0-preview.6` is prepared, and waits** (Mark): it fixes what the review of `1.0.0-preview.5` left<br><br>**Phase 3 lists the fix** for Proto's plugins, which moved to a new address |
 | 2026-12-28 | 1.1     | Mark Stega & Claude | **Phase 3 lists the fixes** from the review of Chameleon's move<br><br>**Phase 2 is done**, and Chameleon moves to the baseline before its website is split out (Mark)<br><br>**Phase 1 is done, and ChamTerm uses the first release**<br><br>**One toolchain for every repository, one bootstrap, and a setup script per repository** (Mark)<br><br>**Releases are numbered as Chameleon's are** (Mark), starting at `1.0.0-preview.1`<br><br>**One dependency pull request a week, not Renovate** (Mark)<br><br>**Created**, from the trial of the copy tools and Mark's decisions: public and MIT, a tracked exact copy, a Bun script, ChamTerm first |

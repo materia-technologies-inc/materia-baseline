@@ -9,6 +9,8 @@ in this repository's own files.
 | :--- | :--------- |
 | `guide/` | The style guide, starting with `30-style-guide.md` |
 | `rules/agents.md` | The rules for coding agents. Import it in `CLAUDE.md`: `@materia-baseline/rules/agents.md` |
+| `skills/repository-issue` | The skill that files GitHub issues. [Set it up](skills/repository-issue/references/setup.md) once in each repository |
+| `skills/style-review` | The skill that reviews a document against the style guide |
 | `toolchain.jsonc` | The one set of tool versions every Materia repository uses |
 | `startup.ps1`, `startup.sh` | Set up a machine and a checkout |
 | `actions/setup-tools` | Installs the pinned Bun, Node and PNPM on a CI runner |
@@ -21,6 +23,15 @@ bun materia-baseline/scripts/baseline.ts check --release   # the same, compared 
 bun materia-baseline/scripts/baseline.ts update            # move to the newest release
 bun materia-baseline/scripts/verify-pins.ts --apply        # then write the pins it moved into the repository's files
 ```
+
+## The skills
+
+Claude Code finds a skill only in `.claude/skills/`, so `update` also writes each skill's `SKILL.md` there, and `check`
+compares it. Commit both. The rest of a skill stays in this directory. What is particular to a repository goes in files of
+its own: `.claude/repository-issue/` for issues, and `.claude/style-review.md` for style reviews.
+
+**Coming from `1.0.0-preview.5` or older,** run `update` twice. The first run uses the older tool, which does not write
+the skills, and `check` fails until the second one has.
 
 ## Setting up a machine
 

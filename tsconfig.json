@@ -13,5 +13,5 @@
     "noEmit": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["baseline/scripts", "scripts", "tests"]
+  "include": ["baseline/scripts", "baseline/skills", "scripts", "tests"]
 }
