@@ -3,7 +3,7 @@ kind: plan
 scope: materia
 status: draft
 confidence: medium
-version: '1.5'
+version: '1.6'
 created: 2026-12-28
 updated: 2026-12-31
 last-reviewed: 2026-12-29
@@ -140,8 +140,9 @@ Each phase names the releases made for it. A pull request that is meant for a re
   - [x] The README says that a repository with its own US spelling check must exempt
     `skills/style-review/scripts/word-map.ts`, whose British spellings are its data.
 - [x] Chameleon commits the copy and deletes its originals, before its website is split out.
-- [ ] ChamTerm takes `1.0.0-preview.6`, and gets its issue vocabulary and labels.
-- [ ] Chameleon takes `1.0.0-preview.6`, moves its own half of the two skills into its own files, and deletes the rest.
+- [x] ChamTerm takes `1.0.0-preview.6`, and gets its issue vocabulary and labels (on its branch `ct-1228`).
+- [x] Chameleon takes `1.0.0-preview.6`, moves its own half of the two skills into its own files, and deletes the rest
+  (on its branch `visual-testing`).
 - [ ] The website's own repository starts from the baseline.
 
 ### Later
@@ -163,7 +164,7 @@ Each phase names the releases made for it. A pull request that is meant for a re
 
 | Date       | Version | Author              | Change  |
 | :--------- | :------ | :------------------ | :------ |
-| 2026-12-31 | 1.5     | Mark Stega & Claude | **`1.0.0-preview.7` is planned** (Mark), with two fixes that Chameleon's move to `1.0.0-preview.6` found<br><br>**`1.0.0-preview.6` is released** |
+| 2026-12-31 | 1.6     | Mark Stega & Claude | **ChamTerm and Chameleon have taken `1.0.0-preview.6`** (Mark), each on its work branch<br><br>**`1.0.0-preview.7` is planned** (Mark), with two fixes that Chameleon's move to `1.0.0-preview.6` found<br><br>**`1.0.0-preview.6` is released** |
 | 2026-12-30 | 1.4     | Mark Stega & Claude | **Two of Chameleon's skills move here, in `1.0.0-preview.6`** (Mark): filing issues, renamed `repository-issue`, and `style-review` |
 | 2026-12-29 | 1.3     | Mark Stega & Claude | **Chameleon uses the shared guide and rules, and its originals are deleted** (Chameleon pull request #1491)<br><br>**Every release is listed under the phase it was made for** (Mark), with its date and pull request<br><br>**`1.0.0-preview.6` is prepared, and waits** (Mark): it fixes what the review of `1.0.0-preview.5` left<br><br>**Phase 3 lists the fix** for Proto's plugins, which moved to a new address |
 | 2026-12-28 | 1.1     | Mark Stega & Claude | **Phase 3 lists the fixes** from the review of Chameleon's move<br><br>**Phase 2 is done**, and Chameleon moves to the baseline before its website is split out (Mark)<br><br>**Phase 1 is done, and ChamTerm uses the first release**<br><br>**One toolchain for every repository, one bootstrap, and a setup script per repository** (Mark)<br><br>**Releases are numbered as Chameleon's are** (Mark), starting at `1.0.0-preview.1`<br><br>**One dependency pull request a week, not Renovate** (Mark)<br><br>**Created**, from the trial of the copy tools and Mark's decisions: public and MIT, a tracked exact copy, a Bun script, ChamTerm first |
