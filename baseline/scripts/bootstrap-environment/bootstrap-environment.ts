@@ -106,6 +106,9 @@ console.log(`✔ Proto ${actualProto}`);
 // ------------------------------------------------------------
 log('Installing proto-managed tools');
 
+// The startup scripts set this too, but a repository may run this script by itself.
+process.env.PROTO_BUILTIN_REGISTRY_NAMESPACE = 'titon';
+
 // Each command is attempted separately, and its failure recorded against it, so that a pin that did not take is
 // named here rather than found later as a version mismatch.
 const pinFailures: string[] = [];
@@ -152,7 +155,8 @@ const isToolInstalled = (tool: string, version: string): boolean => existsSync(g
 const skippedInstalls: string[] = [];
 
 for (const [tool, version] of protoManagedPins) {
-  // In Proto's own configuration, because a later terminal or CI step does not have startup's variable.
+  // Proto's shims read this, so the tools run in a later terminal or CI step, which does not have the variable above.
+  // `proto install`, `regen`, `clean` and `status` do not: they need the variable.
   if (!repositoryOnly) attempt(`proto plugin add --to global ${tool} ${PROTO_PLUGINS[tool]}`);
 
   // A failing install is retried, then tolerated only when the version is

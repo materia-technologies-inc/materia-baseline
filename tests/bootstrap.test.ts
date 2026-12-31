@@ -9,9 +9,12 @@
  */
 
 import { afterAll, describe, expect, test } from 'bun:test';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import process from 'node:process';
+import { fileURLToPath } from 'node:url';
 
 import {
   extractJqVersion,
@@ -159,6 +162,65 @@ describe('installing a tool through Proto', () => {
 
   test('names each tool that has no shim', () => {
     expect(toolsMissingShims(['bun', 'node', 'moon'], (tool) => tool !== 'moon')).toEqual(['moon']);
+  });
+});
+
+describe('the startup scripts', () => {
+  const windows = process.platform === 'win32';
+  const file = (path: string) => fileURLToPath(new URL(`../baseline/${path}`, import.meta.url));
+  /** One function's text, from a script that cannot be loaded without running it. */
+  const functionOf = (path: string, start: string) => {
+    const text = readFileSync(file(path), 'utf8');
+    const from = text.indexOf(start);
+    expect(from).toBeGreaterThan(-1);
+    return text.slice(from, text.indexOf('\n}\n', from) + 3);
+  };
+  const lines = (command: string, args: string[]) => {
+    const { status, stdout, stderr } = spawnSync(command, args, { encoding: 'utf8' });
+    expect({ status, stderr }).toEqual({ status: 0, stderr: '' });
+    return stdout.trim().split(/\r?\n/);
+  };
+  const powershell = (script: string) => lines('powershell', ['-NoProfile', '-Command', `Set-StrictMode -Version Latest; $ErrorActionPreference = 'Stop'\n${script}`]);
+
+  // The SDK that is there, the one to install, and whether the first is newer.
+  const CASES: [string, string, boolean][] = [
+    ['11.0.100', '10.0.404', true],
+    ['10.0.404', '11.0.100', false],
+    ['10.0.404', '10.0.100', true],
+    ['11.0.100', '11.0.100-rc.2.26473.1', true],
+    ['11.0.100-rc.2.26473.1', '11.0.100', false],
+    ['11.0.100-rc.1.26425.128', '11.0.100-preview.7.26365.1', true],
+    ['11.0.100-preview.7.26365.1', '11.0.100-rc.1.26425.128', false],
+    ['11.0.100-preview.10.1', '11.0.100-preview.9.1', true],
+    ['NuGetFallbackFolder', '10.0.404', false],
+  ];
+  const roots = () => CASES.map(([there], index) => {
+    const root = join(directory, `dotnet-${index}`);
+    mkdirSync(join(root, 'sdk', there), { recursive: true });
+    return root;
+  });
+
+  test.skipIf(!windows)('keep the dotnet program of a newer SDK, on Windows', () => {
+    const calls = roots().map((root, index) => `Test-NewerSdk '${root}' '${CASES[index]![1]}'`);
+    expect(powershell(`. '${file('scripts/bootstrap-environment/machine-wide.ps1')}'\n${calls.join('\n')}\nTest-NewerSdk 'Z:\\none' '10.0.404'`))
+      .toEqual([...CASES.map(([, , newer]) => (newer ? 'True' : 'False')), 'False']);
+  });
+
+  test.skipIf(windows)('keep the dotnet program of a newer SDK, and name the oldest first, on macOS and Linux', () => {
+    const text = readFileSync(file('startup.sh'), 'utf8');
+    const functions = `${/^sort_sdks\(\) .*$/m.exec(text)![0]}\n${functionOf('startup.sh', 'has_newer_sdk() {')}`;
+    const calls = roots().map((root, index) => `if has_newer_sdk '${root}' '${CASES[index]![1]}'; then echo true; else echo false; fi`);
+    expect(lines('bash', ['-c', `set -euo pipefail\n${functions}\n${calls.join('\n')}\nif has_newer_sdk /none 10.0.404; then echo true; else echo false; fi`]))
+      .toEqual([...CASES.map(([, , newer]) => String(newer)), 'false']);
+    expect(lines('bash', ['-c', `set -euo pipefail\n${functions}\nprintf '11.0.100 10.0.404 11.0.100-rc.1.2 ' | tr ' ' '\\n' | sort_sdks`]))
+      .toEqual(['10.0.404', '11.0.100-rc.1.2', '11.0.100']);
+  });
+
+  test.skipIf(!windows)('try a download three times, and end with the first error', () => {
+    const retries = functionOf('startup.ps1', 'function Invoke-WithRetries');
+    const script = (body: string) => powershell(`function Start-Sleep([int]$Seconds) { "pause $Seconds" }\nfunction Write-Host { }\n${retries}\n$script:n = 0\n${body}`);
+    expect(script("Invoke-WithRetries { $script:n++; if ($script:n -lt 3) { throw 'no' }; 'done' }")).toEqual(['pause 5', 'pause 15', 'done']);
+    expect(script('try { Invoke-WithRetries { $script:n++; throw "error $script:n" } } catch { "$_ after $script:n" }')).toEqual(['pause 5', 'pause 15', 'error 1 after 3']);
   });
 });
 

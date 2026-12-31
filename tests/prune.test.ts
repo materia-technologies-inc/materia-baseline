@@ -5,7 +5,7 @@
 
 /** @fileoverview Tests which .NET SDKs and browsers the bootstrap calls superseded, and that it keeps every other. */
 
-import { describe as describeOn, expect, test as testOn } from 'bun:test';
+import { describe as describeOn, expect, setSystemTime, test as testOn } from 'bun:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { lstat, mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
@@ -129,6 +129,30 @@ test('no removal starts after the deadline, and the rest is left whole for the n
     expect(await executePlan(plan, 'delete', (l) => lines.push(l), quiet, Date.now())).toEqual({ removedBytes: 0, failures: 0 });
     for (const path of SUPERSEDED) assert.ok(await exists(`${root}/${path}`), `${path} was removed after the deadline`);
     expect(lines.at(-1)).toContain(`in 0 path(s); ${SUPERSEDED.length} left for the next run`);
+  });
+});
+
+testOn("a pack's workload record goes with it, although the deadline falls between them", async () => {
+  const root = await mkdtemp(join(tmpdir(), 'materia-prune-'));
+  try {
+    const candidate = (name: string, withPrevious = false) => ({ category: '.NET' as const, path: join(root, name), bytes: 1, reason: '', withPrevious });
+    const plan = { candidates: [candidate('pack'), candidate('record', true), candidate('pack2'), candidate('record2', true)], notes: [] };
+    for (const { path } of plan.candidates) await mkdir(path);
+    const deadline = Date.now() + 60_000;
+    await executePlan(plan, 'delete', () => void setSystemTime(deadline), quiet, deadline);
+    expect(await Promise.all(plan.candidates.map(({ path }) => exists(path)))).toEqual([false, false, true, true]);
+  } finally {
+    setSystemTime();
+    await rm(root, { recursive: true });
+  }
+});
+
+test('the plan marks each workload record as going with its pack', async () => {
+  await withFixture(async (inputs) => {
+    const { candidates } = await planPrune(inputs, quiet);
+    const records = candidates.filter((c) => c.path.includes('/InstalledPacks/'));
+    expect(records.length).toBeGreaterThan(0);
+    for (const c of candidates) expect(c.withPrevious ?? false).toBe(records.includes(c));
   });
 });
 
