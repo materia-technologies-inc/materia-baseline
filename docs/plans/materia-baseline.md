@@ -135,10 +135,9 @@ Each phase names the releases made for it. A pull request that is meant for a re
   - [x] The prune removes a pack and its workload record together, even when its deadline falls between them.
   - [x] `startup.ps1` ends with the first error when every try of a download fails, not with what that try left behind.
 - [ ] `1.0.0-preview.7` fixes what Chameleon's move to `1.0.0-preview.6` found:
-  - [ ] The scripts pass `bun check` inside a repository's copy. Today the repository's own `tsconfig.json` applies to
-    them, and Chameleon's does not allow `.ts` imports. A `tsconfig.json` in the copy fixes it: in a trial, every script
-    then passed.
-  - [ ] The README says that a repository with its own US spelling check must exempt
+  - [x] The scripts pass `bun check` inside a repository's copy, which has its own `tsconfig.json`. Before, the
+    repository's applied to them, and Chameleon's does not allow `.ts` imports.
+  - [x] The README says that a repository with its own US spelling check must exempt
     `skills/style-review/scripts/word-map.ts`, whose British spellings are its data.
 - [x] Chameleon commits the copy and deletes its originals, before its website is split out.
 - [ ] ChamTerm takes `1.0.0-preview.6`, and gets its issue vocabulary and labels.
