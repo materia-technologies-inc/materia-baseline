@@ -3,9 +3,9 @@ kind: plan
 scope: materia
 status: draft
 confidence: medium
-version: '1.4'
+version: '1.5'
 created: 2026-12-28
-updated: 2026-12-30
+updated: 2026-12-31
 last-reviewed: 2026-12-29
 owners:
   - Mark Stega
@@ -121,7 +121,7 @@ Each phase names the releases made for it. A pull request that is meant for a re
 - [x] `1.0.0-preview.5` (2026-12-29, #5): a new machine can be set up after Proto's makers renamed themselves. The first
   downloads are tried three times, an older .NET SDK leaves a newer `dotnet` program alone, and `verify-pins` reads any
   valid `global.json`.
-- [ ] `1.0.0-preview.6` (#6) brings the first shared skills, which ChamTerm needs (Mark), and fixes what the review of
+- [x] `1.0.0-preview.6` (2026-12-31, #6) brings the first shared skills, which ChamTerm needs (Mark), and fixes what the review of
   `1.0.0-preview.5` in Chameleon left:
   - [x] `repository-issue`, from Chameleon's `chameleon-issue`: each repository names its own areas and sources. The
     scripts that label fixed issues and close them on a trunk stay in Chameleon.
@@ -134,6 +134,12 @@ Each phase names the releases made for it. A pull request that is meant for a re
   - [x] `startup.sh` prints its `dotnet-install` commands with the oldest SDK first, whatever the order of the pins.
   - [x] The prune removes a pack and its workload record together, even when its deadline falls between them.
   - [x] `startup.ps1` ends with the first error when every try of a download fails, not with what that try left behind.
+- [ ] `1.0.0-preview.7` fixes what Chameleon's move to `1.0.0-preview.6` found:
+  - [ ] The scripts pass `bun check` inside a repository's copy. Today the repository's own `tsconfig.json` applies to
+    them, and Chameleon's does not allow `.ts` imports. A `tsconfig.json` in the copy fixes it: in a trial, every script
+    then passed.
+  - [ ] The README says that a repository with its own US spelling check must exempt
+    `skills/style-review/scripts/word-map.ts`, whose British spellings are its data.
 - [x] Chameleon commits the copy and deletes its originals, before its website is split out.
 - [ ] ChamTerm takes `1.0.0-preview.6`, and gets its issue vocabulary and labels.
 - [ ] Chameleon takes `1.0.0-preview.6`, moves its own half of the two skills into its own files, and deletes the rest.
@@ -158,6 +164,7 @@ Each phase names the releases made for it. A pull request that is meant for a re
 
 | Date       | Version | Author              | Change  |
 | :--------- | :------ | :------------------ | :------ |
+| 2026-12-31 | 1.5     | Mark Stega & Claude | **`1.0.0-preview.7` is planned** (Mark), with two fixes that Chameleon's move to `1.0.0-preview.6` found<br><br>**`1.0.0-preview.6` is released** |
 | 2026-12-30 | 1.4     | Mark Stega & Claude | **Two of Chameleon's skills move here, in `1.0.0-preview.6`** (Mark): filing issues, renamed `repository-issue`, and `style-review` |
 | 2026-12-29 | 1.3     | Mark Stega & Claude | **Chameleon uses the shared guide and rules, and its originals are deleted** (Chameleon pull request #1491)<br><br>**Every release is listed under the phase it was made for** (Mark), with its date and pull request<br><br>**`1.0.0-preview.6` is prepared, and waits** (Mark): it fixes what the review of `1.0.0-preview.5` left<br><br>**Phase 3 lists the fix** for Proto's plugins, which moved to a new address |
 | 2026-12-28 | 1.1     | Mark Stega & Claude | **Phase 3 lists the fixes** from the review of Chameleon's move<br><br>**Phase 2 is done**, and Chameleon moves to the baseline before its website is split out (Mark)<br><br>**Phase 1 is done, and ChamTerm uses the first release**<br><br>**One toolchain for every repository, one bootstrap, and a setup script per repository** (Mark)<br><br>**Releases are numbered as Chameleon's are** (Mark), starting at `1.0.0-preview.1`<br><br>**One dependency pull request a week, not Renovate** (Mark)<br><br>**Created**, from the trial of the copy tools and Mark's decisions: public and MIT, a tracked exact copy, a Bun script, ChamTerm first |
