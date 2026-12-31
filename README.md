@@ -5,7 +5,7 @@ install it, the common writing guides, the common rules and skills for coding ag
 repository and keeps them current.
 
 **Status: preview.** [ChamTerm](https://github.com/materia-technologies-inc/chamterm) uses it. The
-[plan](docs/plans/materia-baseline.md) says what comes next.
+[plan](documentation/planning/materia-baseline/materia-baseline.md) says what comes next.
 
 ## How it works
 
