@@ -148,7 +148,6 @@ Each phase names the releases made for it. A pull request that is meant for a re
 ### Later
 
 - [ ] The weekly dependency pull request, in every repository.
-- [ ] The documentation tools, and one documentation MCP server that reads every repository on the machine.
 - [ ] A command that sets up a new repository, and a list of the repositories using the baseline.
 - [ ] Demonstration repositories use it too.
 
