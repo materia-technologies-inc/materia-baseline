@@ -9,6 +9,7 @@ in this repository's own files.
 | :--- | :--------- |
 | `guide/` | The style guide, starting with `30-style-guide.md` |
 | `rules/agents.md` | The rules for coding agents. Import it in `CLAUDE.md`: `@materia-baseline/rules/agents.md` |
+| `rules/documentation.md` | The rules for documents: where one goes, its header and its change log |
 | `skills/repository-issue` | The skill that files GitHub issues. [Set it up](skills/repository-issue/references/setup.md) once in each repository |
 | `skills/style-review` | The skill that reviews a document against the style guide |
 | `toolchain.jsonc` | The one set of tool versions every Materia repository uses |

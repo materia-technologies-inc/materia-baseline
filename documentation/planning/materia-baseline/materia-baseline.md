@@ -3,9 +3,9 @@ kind: plan
 scope: cross-cutting
 status: draft
 confidence: medium
-version: '1.6'
+version: '1.7'
 created: 2026-12-28
-updated: 2026-12-31
+updated: 2027-01-01
 last-reviewed: 2026-12-29
 owners:
   - Mark Stega
@@ -134,7 +134,10 @@ Each phase names the releases made for it. A pull request that is meant for a re
   - [x] `startup.sh` prints its `dotnet-install` commands with the oldest SDK first, whatever the order of the pins.
   - [x] The prune removes a pack and its workload record together, even when its deadline falls between them.
   - [x] `startup.ps1` ends with the first error when every try of a download fails, not with what that try left behind.
-- [ ] `1.0.0-preview.7` fixes what Chameleon's move to `1.0.0-preview.6` found:
+- [ ] `1.0.0-preview.7` brings the shared documentation rules, and fixes what Chameleon's move to
+  `1.0.0-preview.6` found:
+  - [x] `rules/documentation.md` says where a document goes, what header it carries and how its changes are
+    recorded (Mark).
   - [x] The scripts pass `bun check` inside a repository's copy, which has its own `tsconfig.json`. Before, the
     repository's applied to them, and Chameleon's does not allow `.ts` imports.
   - [x] The README says that a repository with its own US spelling check must exempt
@@ -163,6 +166,7 @@ Each phase names the releases made for it. A pull request that is meant for a re
 
 | Date       | Version | Author              | Change  |
 | :--------- | :------ | :------------------ | :------ |
+| 2027-01-01 | 1.7     | Mark Stega & Claude | **`1.0.0-preview.7` also brings the documentation rules** (Mark), the part of Chameleon's standard that holds in every repository |
 | 2026-12-31 | 1.6     | Mark Stega & Claude | **This plan moves** from `docs/plans/` to `documentation/planning/`, the layout that Materia's repositories share (Mark)<br><br>**ChamTerm and Chameleon have taken `1.0.0-preview.6`** (Mark), each on its work branch<br><br>**`1.0.0-preview.7` is planned** (Mark), with two fixes that Chameleon's move to `1.0.0-preview.6` found<br><br>**`1.0.0-preview.6` is released** |
 | 2026-12-30 | 1.4     | Mark Stega & Claude | **Two of Chameleon's skills move here, in `1.0.0-preview.6`** (Mark): filing issues, renamed `repository-issue`, and `style-review` |
 | 2026-12-29 | 1.3     | Mark Stega & Claude | **Chameleon uses the shared guide and rules, and its originals are deleted** (Chameleon pull request #1491)<br><br>**Every release is listed under the phase it was made for** (Mark), with its date and pull request<br><br>**`1.0.0-preview.6` is prepared, and waits** (Mark): it fixes what the review of `1.0.0-preview.5` left<br><br>**Phase 3 lists the fix** for Proto's plugins, which moved to a new address |
