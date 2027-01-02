@@ -74,6 +74,17 @@ test('what a first comment says besides the license is kept', () => {
   expect(fixed).toBe(`${LICENSE}\n${LOG}\n/**\n * @fileoverview Counts.\n *\n * Twice.\n */\nrun();\n`);
 });
 
+test('a description above our copyright line leaves the license block', () => {
+  const described = `/**\n * @fileoverview Counts.\n *\n * Copyright 2026 ${OWNER} All rights reserved.\n */\nrun();\n`;
+  const expected = `${LICENSE}\n${LOG}\n/**\n * @fileoverview Counts.\n */\nrun();\n`;
+  expect(fix('a.ts', described, MIT, origin)).toBe(expected);
+  // What 1.0.0-preview.8 made of it, and passed.
+  const wrong = `${LICENSE.replace(' */\n', '')} *\n * @fileoverview Counts.\n *\n * Copyright ${SPAN} ${OWNER} All rights reserved.\n */\n\n${LOG}\nrun();\n`;
+  expect(rules('a.ts', wrong)).toEqual(['license']);
+  expect(fix('a.ts', wrong, MIT, origin).match(/Copyright/g)).toHaveLength(1);
+  expect(rules('a.ts', fix('a.ts', wrong, MIT, origin))).toEqual(['displaced-log']);
+});
+
 test('another owner\'s notice is never changed', () => {
   const derived = `//\n// Copyright 2024-2026 ${OWNER}\n//\n// SPDX-License-Identifier: MIT\n//\n// Original copyright: Copyright 2021-2024 Google LLC\n//                     // spaced as it was\n//\n\n//  2024-02-03  Ada Byron\n//              Created\n\nclass A;\n`;
   expect(rules('a.cs', derived)).toEqual(['years']);
@@ -143,9 +154,10 @@ test('in a repository', () => {
   expect(run().code).toBe(2);
   write('source-headers.jsonc', '{ "license": "MIT", "exclude": ["fixtures/**"] }');
   write('a.ts', 'a();\n');
+  write('source/documentation/code.ts', 'c();\n');
   write('replacement.ts', 'const unknown = "\uFFFD";\n');
   write('LICENSE', `Copyright (c) 2026 ${OWNER}\n`);
-  for (const path of ['materia-baseline/b.ts', 'documentation/c.ts', 'fixtures/d.ts']) write(path, 'b();\n');
+  for (const path of ['materia-baseline/b.ts', 'documentation/research/c.ts', 'fixtures/d.ts']) write(path, 'b();\n');
   git(['add', '-A']);
   git(['commit', '-q', '-m', 'One\n\nCo-Authored-By: Claude <noreply@anthropic.com>']);
   git(['mv', 'a.ts', 'renamed.ts']);
@@ -155,8 +167,9 @@ test('in a repository', () => {
   expect(run('--apply').code).toBe(0);
   expect(read('renamed.ts')).toBe(`${LICENSE}\n${LOG}\na();\n`);
   expect(read('replacement.ts')).toContain('Created');
+  expect(read('source/documentation/code.ts')).toContain('Created');
   expect(read('LICENSE')).toBe(`Copyright (c) ${SPAN} ${OWNER}\n`);
-  for (const path of ['materia-baseline/b.ts', 'documentation/c.ts', 'fixtures/d.ts']) expect(read(path)).toBe('b();\n');
+  for (const path of ['materia-baseline/b.ts', 'documentation/research/c.ts', 'fixtures/d.ts']) expect(read(path)).toBe('b();\n');
 
   write('latin.ts', new Uint8Array([0x2f, 0x2f, 0xe9, 0x0a]));
   expect(run().output).toContain('latin.ts:1  [encoding]');

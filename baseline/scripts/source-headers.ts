@@ -11,7 +11,8 @@
  *
  *  2027-01-02  Mark Stega & Claude
  *              --base judges a file by the last commit that changed its code: one that wrote only the header, or
- *              renamed the file, was reported as a change with no entry
+ *              renamed the file, was reported as a change with no entry. A description above our copyright line is no
+ *              longer taken for another owner's notice, and code in a folder named documentation/ is checked
  */
 
 /**
@@ -80,8 +81,11 @@ const LANGUAGES: Record<string, Language> = {
 
 /** Files that are not source but can name the owner and the years: package metadata, generators' settings, workflows. */
 const METADATA = /(^|\/)LICENSE(\.\w+)?$|\.(props|targets|csproj|json|jsonc|ya?ml|toml|nsh|html|plist|xml)$/;
-/** Directories whose files are quoted, generated or copied, never written here. */
-const ELSEWHERE = /(^|\/)(documentation|node_modules|bin|obj|\.generated[^/]*|\.destination[^/]*|\.external-definitions)\//;
+/**
+ * Directories whose files are quoted, generated or copied, never written here. Documents are in a kind's folder, which
+ * documentation.md lists: a folder such as `source/documentation/` holds code.
+ */
+const ELSEWHERE = /(^|\/)(documentation\/(standards|guide|planning|research|analysis|runbook|reference)|node_modules|bin|obj|\.generated[^/]*|\.destination[^/]*|\.external-definitions)\//;
 /** Lines a program requires to come first, before any comment of ours. */
 const FIRST_LINE = /^(#!|\/\/ swift-tools-version|@charset |#.*coding[:=])/;
 
@@ -160,10 +164,14 @@ function licenseLines(language: Language, first: number, settings: Settings): st
 
 const isStandard = (line: string) => OWN_COPYRIGHT.test(line) || /^SPDX-License-Identifier:/.test(line) || line === '@license';
 
-/** Where a notice about the file's origin starts in its license block, or -1: whose work it derives from, or that it is generated. */
+/**
+ * Where a notice about the file's origin starts in its license block, or -1: whose work it derives from, or that it is
+ * generated. It follows our own lines. A description is not one, even when a copyright line of ours comes after it.
+ */
 function noticeStart(content: readonly string[]): number {
   const at = content.findIndex((line) => line !== '' && !isStandard(line));
-  return at > 0 && (content[at]!.startsWith('This work is ') || content.slice(at).some((line) => FOREIGN.test(line))) ? at : -1;
+  if (at < 0 || !content.slice(0, at).some((line) => OWN_COPYRIGHT.test(line))) return -1;
+  return content[at]!.startsWith('This work is ') || content.slice(at).some((line) => FOREIGN.test(line) && !isStandard(line)) ? at : -1;
 }
 
 function logLines(language: Language, date: string, author: string): string[] {
