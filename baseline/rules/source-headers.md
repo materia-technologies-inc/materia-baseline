@@ -58,7 +58,8 @@ It is the first thing in the file. Only a line that a program needs first, such 
 - **It comes right after the license block,** with a blank line between them.
 - **An entry is a date and an author, then what changed on the lines below.** The newest entry is last, and a blank line
   separates entries.
-- **The first entry says `Created`,** with the date the file was added and who added it.
+- **The first entry says `Created`,** with the date the file was added and who added it. After a squash merge, Git knows
+  only the day of the merge: correct the date by hand if you know the real one.
 - **Every change to the code adds an entry.** A change to the license block alone does not. Say what changed and why, for
   someone who has the code but not the history.
 - **The author is the Git user who makes the change.** Add `& Claude` when Claude helped.
@@ -88,7 +89,8 @@ The text is the same everywhere, and the comment marks are the language's own.
 ## What carries no header
 
 - Anything in `materia-baseline/`, which is an exact copy.
-- Anything in a `documentation/` folder, which quotes code.
+- Anything in a documents folder, such as `documentation/research/`, which quotes code. Code in another folder with that
+  name, such as `source/documentation/`, does carry one.
 - Build output and dependencies: `node_modules/`, `bin/`, `obj/`, `.generated*/`, `.destination*/`.
 - Files without comments, and configuration, markup and data: `.json`, `.toml`, `.yml`, `.html`.
 - What the repository's `exclude` list names, such as a fixture that a test reads line by line.

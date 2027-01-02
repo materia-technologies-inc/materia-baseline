@@ -8,6 +8,9 @@
 /*
  *  2027-01-02  Mark Stega & Claude
  *              Created
+ *
+ *  2027-01-02  Mark Stega & Claude
+ *              Commits that change only the header or the name, which --base reported
  */
 
 /** Runs the header script on files in a temporary Git repository. */
@@ -71,6 +74,17 @@ test('what a first comment says besides the license is kept', () => {
   expect(fixed).toBe(`${LICENSE}\n${LOG}\n/**\n * @fileoverview Counts.\n *\n * Twice.\n */\nrun();\n`);
 });
 
+test('a description above our copyright line leaves the license block', () => {
+  const described = `/**\n * @fileoverview Counts.\n *\n * Copyright 2026 ${OWNER} All rights reserved.\n */\nrun();\n`;
+  const expected = `${LICENSE}\n${LOG}\n/**\n * @fileoverview Counts.\n */\nrun();\n`;
+  expect(fix('a.ts', described, MIT, origin)).toBe(expected);
+  // What 1.0.0-preview.8 made of it, and passed.
+  const wrong = `${LICENSE.replace(' */\n', '')} *\n * @fileoverview Counts.\n *\n * Copyright ${SPAN} ${OWNER} All rights reserved.\n */\n\n${LOG}\nrun();\n`;
+  expect(rules('a.ts', wrong)).toEqual(['license']);
+  expect(fix('a.ts', wrong, MIT, origin).match(/Copyright/g)).toHaveLength(1);
+  expect(rules('a.ts', fix('a.ts', wrong, MIT, origin))).toEqual(['displaced-log']);
+});
+
 test('another owner\'s notice is never changed', () => {
   const derived = `//\n// Copyright 2024-2026 ${OWNER}\n//\n// SPDX-License-Identifier: MIT\n//\n// Original copyright: Copyright 2021-2024 Google LLC\n//                     // spaced as it was\n//\n\n//  2024-02-03  Ada Byron\n//              Created\n\nclass A;\n`;
   expect(rules('a.cs', derived)).toEqual(['years']);
@@ -101,6 +115,18 @@ test('mistakes in a change log', () => {
   expect(rules('a.ts', `${LICENSE.replace('@license', 'x')}\n${LOG}`)).toEqual(['license']);
 });
 
+test('writing a header is not a change of the code', () => {
+  const notice = `/**\n * @license\n * Copyright 2026 ${OWNER}\n *\n * SPDX-License-Identifier: MIT\n *\n * Original copyright: Copyright 2021 Google LLC\n */\n\nrun();\n`;
+  const described = `/**\n * Copyright 2026 ${OWNER}\n *\n * @fileoverview Runs.\n */\nrun();\n`;
+  for (const before of ['run();\n', `${LOG}\nrun();\n`, notice, described]) {
+    const after = fix('a.ts', before, MIT, origin);
+    expect(after).not.toBe(before);
+    expect(inspect('a.ts', after, MIT)).toMatchObject({ findings: [], body: inspect('a.ts', before, MIT).body });
+  }
+  const code = (text: string) => inspect('a.ts', `${LICENSE}\n${LOG}\n${text}`, MIT).body;
+  expect(code('// run();\n')).not.toBe(code('run();\n'));
+});
+
 test('the settings', () => {
   expect(parseSettings('{ "license": "MIT", /* why */ "exclude": ["a/**"], }')).toEqual({ license: 'MIT', exclude: ['a/**'] });
   for (const text of ['', '{}', '{ "license": "" }', '{ "license": "MIT", "exclude": "a" }', '{ "license": "MIT", "excluded": [] }', '{']) expect(() => parseSettings(text)).toThrow(UsageError);
@@ -124,12 +150,14 @@ test('in a repository', () => {
   const read = (path: string) => readFileSync(join(directory, path), 'utf8');
 
   git(['init', '-q', '-b', 'main']);
+  git(['config', 'user.name', 'Ada Byron']);
   expect(run().code).toBe(2);
   write('source-headers.jsonc', '{ "license": "MIT", "exclude": ["fixtures/**"] }');
   write('a.ts', 'a();\n');
+  write('source/documentation/code.ts', 'c();\n');
   write('replacement.ts', 'const unknown = "\uFFFD";\n');
   write('LICENSE', `Copyright (c) 2026 ${OWNER}\n`);
-  for (const path of ['materia-baseline/b.ts', 'documentation/c.ts', 'fixtures/d.ts']) write(path, 'b();\n');
+  for (const path of ['materia-baseline/b.ts', 'documentation/research/c.ts', 'fixtures/d.ts']) write(path, 'b();\n');
   git(['add', '-A']);
   git(['commit', '-q', '-m', 'One\n\nCo-Authored-By: Claude <noreply@anthropic.com>']);
   git(['mv', 'a.ts', 'renamed.ts']);
@@ -139,8 +167,9 @@ test('in a repository', () => {
   expect(run('--apply').code).toBe(0);
   expect(read('renamed.ts')).toBe(`${LICENSE}\n${LOG}\na();\n`);
   expect(read('replacement.ts')).toContain('Created');
+  expect(read('source/documentation/code.ts')).toContain('Created');
   expect(read('LICENSE')).toBe(`Copyright (c) ${SPAN} ${OWNER}\n`);
-  for (const path of ['materia-baseline/b.ts', 'documentation/c.ts', 'fixtures/d.ts']) expect(read(path)).toBe('b();\n');
+  for (const path of ['materia-baseline/b.ts', 'documentation/research/c.ts', 'fixtures/d.ts']) expect(read(path)).toBe('b();\n');
 
   write('latin.ts', new Uint8Array([0x2f, 0x2f, 0xe9, 0x0a]));
   expect(run().output).toContain('latin.ts:1  [encoding]');
@@ -160,6 +189,33 @@ test('in a repository', () => {
   write('renamed.ts', read('renamed.ts').replace('Bo Chen', 'Ada Byron & Claude'));
   git(['commit', '-q', '-am', 'Author'], '2026-12-05');
   expect(run('--base', 'main')).toEqual({ code: 0, output: expect.stringContaining('are right') });
+
+  // A commit that only renames the file, or writes only the years, asks for no entry, however late it is.
+  git(['mv', 'renamed.ts', 'again.ts']);
+  write('again.ts', read('again.ts').replace(SPAN, '2026'));
+  git(['commit', '-q', '-am', 'Rename'], '2026-12-20', 'Bo Chen');
+  expect(run('--apply').code).toBe(0);
+  expect(run('--base', 'main').output).toContain('are right');
+  git(['commit', '-q', '-am', 'Years'], '2026-12-21');
+  expect(run('--base', 'main').output).toContain('are right');
+  // Nor does a file that the branch added and changed before it had a log.
+  write('new.ts', 'one();\n');
+  git(['add', '-A']);
+  git(['commit', '-q', '-m', 'New'], '2026-12-22');
+  write('new.ts', 'two();\n');
+  git(['commit', '-q', '-am', 'Changed'], '2026-12-24');
+  run('--apply');
+  git(['commit', '-q', '-am', 'Headers'], '2026-12-26');
+  expect(read('new.ts')).toContain('2026-12-22  Ada Byron\n');
+  expect(run('--base', 'main').output).toContain('are right');
+  write('new.ts', read('new.ts').replace('two', 'three'));
+  expect(run('--base', 'main').output).toContain('new.ts:1  [stale-log]');
+  git(['commit', '-q', '-am', 'Code'], '2026-12-28');
+  expect(run('--base', 'main').output).toContain('the code changed on 2026-12-28, and the newest entry is from 2026-12-22');
+  git(['mv', 'new.ts', 'newer.ts']);
+  git(['commit', '-q', '-m', 'Rename'], '2026-12-29');
+  expect(run('--base', 'main').output).toContain('newer.ts:1  [stale-log] the code changed on 2026-12-28');
+
   expect(run('--base').code).toBe(2);
   expect(run('--aply').code).toBe(2);
 }, 60_000);
