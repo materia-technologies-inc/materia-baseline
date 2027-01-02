@@ -61,8 +61,8 @@ It is the first thing in the file. Only a line that a program needs first, such 
   separates entries.
 - **The first entry says `Created`,** with the date the file was added and who added it. After a squash merge, Git knows
   only the day of the merge: correct the date by hand if you know the real one.
-- **Every change to the code adds an entry.** A change to the license block alone does not. Say what changed and why, for
-  someone who has the code but not the history.
+- **Every change to the code adds an entry.** A change to the license block alone does not, and neither does a bot's
+  commit. Say what changed and why, for someone who has the code but not the history.
 - **The author is the Git user who makes the change.** Add `& Claude` when Claude helped.
 
 ## Other languages

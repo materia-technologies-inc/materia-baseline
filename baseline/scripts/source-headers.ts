@@ -18,7 +18,10 @@
  *              Reads Java files and Dockerfiles, and a year after a bare copyright sign. --base reads the uncommitted
  *              files' old text and the user's name in one go: Git processes for each file took minutes on Windows when there were thousands.
  *              Checks generated files that Git ignores, and the words of other owners' notices, when the settings name
- *              them; and takes folders, so that a build can check one project
+ *              them; and takes folders, so that a build can check one project.
+ *              --base no longer blames a branch for entries that its base branch brought, for a change it took back or
+ *              for a bot's commit, and sees a change to a line of operators alone. A date in the future fails. --apply
+ *              does not take a date from another kind of file that Git pairs with a new one
  */
 
 /**
@@ -206,9 +209,12 @@ function isEntryLine(text: string): boolean {
   return AUTHOR.test(ENTRY.exec(text)?.[2] ?? '');
 }
 
+/** Tomorrow, because it is already that day somewhere. Nothing is dated after it. */
+const latest = () => new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
 function validDate(date: string): boolean {
   const parsed = new Date(`${date}T00:00:00Z`);
-  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(date);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(date) && date <= latest();
 }
 
 export interface Entry {
@@ -244,7 +250,10 @@ function parts(path: string, text: string): Parts {
 
 const opensLog = (block: Block | null): block is Block => block !== null && isEntryLine(block.content.find((line) => line !== '') ?? '');
 
-/** The code without its license block and change log, whether or not they are as they should be. */
+/** A line that is blank, or holds nothing but a comment's marks. */
+const ONLY_MARKS = /^\s*(\/\*+|\*+\/?|\/\/+|#+|<!--|-->|@\*|\*@|<#|#>)?\s*$/;
+
+/** The code without its license block and change log, whether or not they are as they should be, and with current years. */
 function bodyOf(path: string, { lines, top, block, owned }: Parts): string {
   const kept: string[] = [];
   let next = top;
@@ -260,7 +269,7 @@ function bodyOf(path: string, { lines, top, block, owned }: Parts): string {
     if (!opensLog(log)) break;
     next = log.end + 1;
   }
-  return [...kept, ...lines.slice(next)].filter((line) => !/(Copyright|©|&copy;) .*Materia Technologies/.test(line) && !/^\W*$/.test(line)).join('\n');
+  return [...kept, ...lines.slice(next)].filter((line) => !ONLY_MARKS.test(line)).map(updateYears).join('\n');
 }
 
 /** Checks one file's header. Takes the text, and reads nothing else. */
@@ -278,6 +287,7 @@ export function inspect(path: string, text: string, settings: Settings): Report 
   }
 
   const first = Number(OWN_COPYRIGHT.exec(block.content.find((line) => OWN_COPYRIGHT.test(line))!)![1]);
+  if (first > Math.max(LAST_YEAR, Number(latest().slice(0, 4)))) add('years', block.start, `${first} is in the future`);
   const noticeAt = noticeStart(block.content);
   const generated = block.content.some((line) => GENERATED.test(line));
   const found = lines.slice(block.start, block.end + 1).map((line) => line.trimEnd()).join('\n');
@@ -323,7 +333,7 @@ export function inspect(path: string, text: string, settings: Settings): Report 
         const [, date, author] = ENTRY.exec(line) ?? [];
         // Scripts write the text on the entry's own line, after the author.
         const name = author?.split(/\s{2,}/)[0] ?? '';
-        if (!date || !validDate(date) || !AUTHOR.test(name)) add('log', start + offset, `expected "YYYY-MM-DD  Name" or "YYYY-MM-DD  Name & Claude", found "${line}"`);
+        if (!date || !validDate(date) || !AUTHOR.test(name)) add('log', start + offset, `expected "YYYY-MM-DD  Name" or "YYYY-MM-DD  Name & Claude", found "${line}"${DATE_LINE.test(line) && line.slice(0, 10) > latest() ? ', which is in the future' : ''}`);
         else {
           entries.push({ date, author: name });
           const following = content[offset + 1];
@@ -404,12 +414,25 @@ let name: string | undefined;
 /** The Git user, asked for once. */
 const person = () => (name ??= git('config', 'user.name').trim());
 
+const extension = (path: string) => /\.[^./]+$/.exec(path)?.[0] ?? '';
+
+/** Whether Git's rename is a move of the same file: it also pairs a new file with a deleted one of another kind. */
+const isMove = (status: string, from: string, to: string | undefined) => status.startsWith('R') && to !== undefined && extension(from) === extension(to);
+
 function originOf(path: string): Origin {
-  // The oldest commit that added it, under any earlier name. A merge can add a file twice.
-  const added = git('log', '--follow', '--diff-filter=A', '--date=short', '--format=%ad%x1f%an%x1f%(trailers:key=Co-Authored-By,separator=%x2C)%x1e', '--', path).split('\x1e').filter((entry) => entry.trim() !== '').at(-1);
+  let added: string[] | undefined;
+  // Newest first, under any earlier name. The oldest commit that added it counts, because a merge can add a file twice.
+  for (const commit of git('log', '--follow', '--name-status', '--date=short', '--format=%x1e%ad%x1f%an%x1f%(trailers:key=Co-Authored-By,separator=%x2C)', '--', path).split('\x1e').slice(1)) {
+    const [header, file] = list(commit);
+    const [status, from, to] = (file ?? '').split('\t') as [string, string, string?];
+    const fresh = to !== undefined && !isMove(status, from, to);
+    if (status === 'A' || fresh) added = header!.split('\x1f');
+    // It began here as a copy, or as another kind of file, whose history is not its own.
+    if (fresh) break;
+  }
   // Claude Code sets CLAUDECODE in the commands it runs.
   if (!added) return { date: today(), author: person() + (process.env['CLAUDECODE'] ? ' & Claude' : '') };
-  const [date, author, trailers] = added.trim().split('\x1f');
+  const [date, author, trailers] = added;
   return { date: date!, author: author! + (/\bClaude\b/.test(trailers ?? '') ? ' & Claude' : '') };
 }
 
@@ -419,9 +442,13 @@ interface Change {
   /** The file's content before and after, as Git's object names. All zeros where there is none. */
   readonly before: string;
   readonly after: string;
+  /** Its name before. */
+  readonly from: string;
 }
 
 const NOTHING = /^0+$/;
+/** A program that commits, such as one that moves pins. It writes no entries. */
+const isBot = (author: string) => author.endsWith('[bot]');
 
 /** What each commit of the branch did to each file, newest first. A renamed file keeps its history under its last name. */
 function changesSince(from: string): Map<string, Change[]> {
@@ -436,15 +463,16 @@ function changesSince(from: string): Map<string, Change[]> {
       const [facts, path, to] = file.split('\t') as [string, string, string?];
       const [, , before, after, status] = facts.split(' ') as [string, string, string, string, string];
       const name = names.get(to ?? path) ?? to ?? path;
-      changes.set(name, [...(changes.get(name) ?? []), { date, author, before, after }]);
-      if (status.startsWith('R')) renamed.push([path, name]);
+      const moved = isMove(status, path, to);
+      changes.set(name, [...(changes.get(name) ?? []), { date, author, before: to && !moved ? '0' : before, after, from: moved ? path : (to ?? path) }]);
+      if (moved) renamed.push([path, name]);
     }
     for (const [path, name] of renamed) names.set(path, name);
   }
   return changes;
 }
 
-/** The text of each object, by its name or as `HEAD:path`, read in one go: a large branch has thousands. Leaves out what is not there. */
+/** The text of each object, by its name or as `commit:path`, read in one go: a large branch has thousands. Leaves out what is not there. */
 function readObjects(names: Iterable<string>): Map<string, string> {
   const wanted = [...new Set(names)].filter((name) => !NOTHING.test(name));
   const texts = new Map<string, string>();
@@ -469,38 +497,53 @@ function readObjects(names: Iterable<string>): Map<string, string> {
 
 /**
  * What a branch adds to the check: a file whose code changed has an entry from that day or later, by who changed it. A
- * commit that changes only the header or the name needs none, and neither does one from before the file had a log.
+ * commit that changes only the header or the name needs none, and neither does one from before the file had a log, a
+ * bot's, or a change that the branch took back.
  */
 function branchFindings(base: string, paths: ReadonlySet<string>, reports: ReadonlyMap<string, Report>, settings: Settings): Finding[] {
   const from = git('merge-base', base, 'HEAD').trim();
   const since = git('log', '-1', '--format=%ad', '--date=short', from).trim();
   const changes = changesSince(from);
-  const uncommitted = new Set([...list(git('diff', '--name-only', '--no-renames', 'HEAD')), ...list(git('ls-files', '--others', '--exclude-standard'))]);
-  const touched = [...new Set([...changes.keys(), ...uncommitted])].filter((path) => paths.has(path) && languageOf(path)!.log && (reports.get(path)?.entries.length ?? 0) > 0);
-  const texts = readObjects(touched.flatMap((path) => (changes.get(path) ?? []).flatMap(({ before, after }) => [before, after])));
-  const heads = readObjects(touched.filter((path) => uncommitted.has(path)).map((path) => `HEAD:${path}`));
+  /** The files with uncommitted changes, each with its name in the last commit. */
+  const uncommitted = new Map(list(git('ls-files', '--others', '--exclude-standard')).map((path) => [path, path]));
+  for (const file of list(git('diff', '--name-status', '-M', 'HEAD'))) {
+    const [status, path, to] = file.split('\t') as [string, string, string?];
+    uncommitted.set(to ?? path, isMove(status, path, to) ? path : (to ?? path));
+  }
+  const files = [...new Set([...changes.keys(), ...uncommitted.keys()])]
+    .filter((path) => paths.has(path) && languageOf(path)!.log && (reports.get(path)?.entries.length ?? 0) > 0)
+    .map((path) => {
+      const last = uncommitted.get(path) ?? path;
+      const commits = changes.get(last) ?? [];
+      return { path, last, commits, first: commits.at(-1)?.from ?? last };
+    });
+  const texts = readObjects(files.flatMap(({ last, commits, first }) => [...commits.flatMap(({ before, after }) => [before, after]), `HEAD:${last}`, `${from}:${first}`, `${base}:${first}`, `${base}:${last}`]));
   const findings: Finding[] = [];
-  for (const path of touched) {
+  for (const { path, last, commits, first } of files) {
     const report = reports.get(path)!;
-    const commits = changes.get(path) ?? [];
-    const at = (object: string | undefined) => (object && texts.has(object) ? inspect(path, texts.get(object)!, settings) : null);
-    let changed = commits.find(({ before, after }) => {
-      const now = at(after);
-      return now !== null && now.entries.length > 0 && at(before)?.body !== now.body;
-    })?.date;
-    if (uncommitted.has(path)) {
-      const head = heads.get(`HEAD:${path}`);
-      if (head === undefined || inspect(path, head, settings).body !== report.body) changed = today();
+    const at = (object: string) => (texts.has(object) ? inspect(path, texts.get(object)!, settings) : null);
+    const old = at(`${from}:${first}`);
+    if (old?.body !== report.body) {
+      let changed: string | undefined;
+      for (const { date, author, before, after } of commits) {
+        const now = at(after);
+        // Here the code was as the branch found it, so what came before was taken back.
+        if (now && now.body === old?.body) break;
+        if (!now || isBot(author) || now.entries.length === 0 || at(before)?.body === now.body) continue;
+        changed = date;
+        break;
+      }
+      if (uncommitted.has(path) && at(`HEAD:${last}`)?.body !== report.body) changed = today();
+      const newest = report.entries.map(({ date }) => date).sort().at(-1)!;
+      if (changed && newest < changed) findings.push({ path, rule: 'stale-log', line: 1, message: `the code changed on ${changed}, and the newest entry is from ${newest}` });
     }
-    const newest = report.entries.map(({ date }) => date).sort().at(-1)!;
-    if (changed && newest < changed) findings.push({ path, rule: 'stale-log', line: 1, message: `the code changed on ${changed}, and the newest entry is from ${newest}` });
 
-    const authors = new Set(commits.map(({ author }) => author));
+    const authors = new Set(commits.map(({ author }) => author).filter((author) => !isBot(author)));
     if (uncommitted.has(path)) authors.add(person());
-    const old = commits.length > 0 ? at(commits.at(-1)!.before) : null;
-    const known = new Set(old?.entries.map(({ date, author }) => `${date} ${author}`));
+    // What the base branch has is not this branch's to answer for, whether it was there at the start or merged in since.
+    const known = new Set([old, at(`${base}:${first}`), at(`${base}:${last}`)].flatMap((copy) => copy?.entries ?? []).map(({ date, author }) => `${date} ${author}`));
     for (const { date, author } of report.entries) {
-      if (date < since || known.has(`${date} ${author}`) || authors.has(author.replace(/ & Claude$/, ''))) continue;
+      if (date < since || authors.size === 0 || known.has(`${date} ${author}`) || authors.has(author.replace(/ & Claude$/, ''))) continue;
       findings.push({ path, rule: 'author', line: 1, message: `the entry of ${date} names ${author}, but the change is by ${[...authors].join(' and ')}` });
     }
   }

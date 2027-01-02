@@ -163,6 +163,9 @@ Each phase names the releases made for it. A pull request that is meant for a re
   - [x] Every build runs the header check (Mark). The script can check one project's folder.
   - [x] The settings can name generated files that Git ignores, and the exact words of other owners' notices. Chameleon
     then needs no header check of its own (Mark).
+  - [x] `--base` no longer blames a branch for an entry its base branch brought, a change it took back or a bot's
+    commit. It sees a change to a line of operators alone, and a date in the future fails. Chameleon's review found these.
+  - [x] `--apply` does not date a new file from an unrelated one that Git pairs with it.
   - [x] A test that once passed its time limit on a slow Windows runner has longer.
 - [x] Every repository that uses the baseline takes `1.0.0-preview.9`, and updates the headers of all its source files
   (Mark), each on its work branch. Chameleon keeps its own build check until it takes
