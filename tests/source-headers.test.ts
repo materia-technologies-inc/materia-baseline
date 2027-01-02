@@ -11,6 +11,9 @@
  *
  *  2027-01-02  Mark Stega & Claude
  *              Commits that change only the header or the name, which --base reported
+ *
+ *  2027-01-02  Mark Stega & Claude
+ *              Java, Dockerfiles, a bare copyright sign, and --base beside a file that HEAD does not have
  */
 
 /** Runs the header script on files in a temporary Git repository. */
@@ -47,6 +50,7 @@ test('the years', () => {
   expect(years(2024)).toBe(`2024 - ${LAST_YEAR}`);
   for (const old of ['2024-2026', '2024 - 2026', '2024–2026', '2024']) expect(updateYears(`"Copyright ${old} ${OWNER}"`)).toBe(`"Copyright 2024 - ${LAST_YEAR} ${OWNER}"`);
   expect(updateYears(`Copyright © 2024-2026 ${OWNER}`)).toBe(`Copyright © 2024 - ${LAST_YEAR} ${OWNER}`);
+  expect(updateYears(`"© 2024–2026 ${OWNER}"`)).toBe(`"© 2024 - ${LAST_YEAR} ${OWNER}"`);
   expect(updateYears('Copyright 2021-2024 Google LLC')).toBe('Copyright 2021-2024 Google LLC');
 });
 
@@ -55,8 +59,10 @@ test('a file with no header gets one, in each language, and a second run changes
   const swift = fix('Package.swift', '// swift-tools-version:6.0\nimport X\n', PRIVATE, origin);
   expect(swift).toBe(`// swift-tools-version:6.0\n//\n// Copyright ${SPAN} ${OWNER}\n//\n// SPDX-License-Identifier: SEE LICENSE IN License.md\n//\n\n//  2026-11-21  Ada Byron & Claude\n//              Created\n\nimport X\n`);
   expect(fix('a.sh', '#!/bin/sh\necho\n', MIT, origin)).toBe(`#!/bin/sh\n#\n# Copyright ${SPAN} ${OWNER}\n#\n# SPDX-License-Identifier: MIT\n#\n\necho\n`);
+  expect(fix('Dockerfile', '# syntax=docker/dockerfile:1\nFROM scratch\n', MIT, origin)).toBe(`# syntax=docker/dockerfile:1\n#\n# Copyright ${SPAN} ${OWNER}\n#\n# SPDX-License-Identifier: MIT\n#\n\nFROM scratch\n`);
+  expect(rules('A.java', `${LICENSE}\nclass A {}\n`)).toEqual(['no-log']);
   expect(fix('a.vue', '<template/>\n', MIT, origin)).toStartWith(`<!--\n  @license\n  Copyright ${SPAN} ${OWNER}\n\n  SPDX-License-Identifier: MIT\n-->\n\n<template/>`);
-  for (const path of ['a.ts', 'a.js', 'a.cs', 'a.rs', 'a.css', 'a.scss', 'a.razor', 'a.svelte', 'a.ps1', 'a.py']) {
+  for (const path of ['a.ts', 'a.js', 'a.cs', 'a.rs', 'a.css', 'a.scss', 'a.razor', 'a.svelte', 'a.ps1', 'a.py', 'A.java', 'Dockerfile', 'web/api.Dockerfile', 'Dockerfile.api']) {
     const once = fix(path, 'body\n', MIT, origin);
     expect(rules(path, once)).toEqual([]);
     expect(fix(path, once, MIT, origin)).toBe(once);
@@ -209,7 +215,13 @@ test('in a repository', () => {
   expect(read('new.ts')).toContain('2026-12-22  Ada Byron\n');
   expect(run('--base', 'main').output).toContain('are right');
   write('new.ts', read('new.ts').replace('two', 'three'));
-  expect(run('--base', 'main').output).toContain('new.ts:1  [stale-log]');
+  // Beside it, a file that HEAD does not have, whose name has a space.
+  write('a b.ts', `${LICENSE}\n${LOG}\nb();\n`);
+  const uncommitted = run('--base', 'main').output;
+  expect(uncommitted).toContain('new.ts:1  [stale-log]');
+  expect(uncommitted).toContain('a b.ts:1  [stale-log]');
+  expect(uncommitted).toContain('2 problems');
+  rmSync(join(directory, 'a b.ts'));
   git(['commit', '-q', '-am', 'Code'], '2026-12-28');
   expect(run('--base', 'main').output).toContain('the code changed on 2026-12-28, and the newest entry is from 2026-12-22');
   git(['mv', 'new.ts', 'newer.ts']);

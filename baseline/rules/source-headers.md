@@ -49,11 +49,11 @@ It is the first thing in the file. Only a line that a program needs first, such 
 - **A file added this year has one year:** `Copyright 2027`.
 - **A baseline release moves the last year.** `--apply` then updates every file, so no check starts to fail on January 1.
 - The same form is used wherever a file names our copyright: `LICENSE`, package metadata, and the text that a generator
-  writes.
+  writes. A document, such as `License.md`, is changed by hand.
 
 ## The change log
 
-- **These need one:** `.ts`, `.tsx`, `.mts`, `.cts`, `.cs`, `.rs` and `.swift`. Declaration files (`.d.ts`) and
+- **These need one:** `.ts`, `.tsx`, `.mts`, `.cts`, `.cs`, `.java`, `.rs` and `.swift`. Declaration files (`.d.ts`) and
   program-generated files do not. Any other source file may have one.
 - **It comes right after the license block,** with a blank line between them.
 - **An entry is a date and an author, then what changed on the lines below.** The newest entry is last, and a blank line
@@ -71,13 +71,14 @@ The text is the same everywhere, and the comment marks are the language's own.
 | Files | License block | Change log |
 | :---- | :------------ | :--------- |
 | `.ts`, `.tsx`, `.mts`, `.cts` | `/** … */` with `@license` | Required, in `/* … */` |
+| `.java` | `/** … */` with `@license` | Required, in `/* … */` |
 | `.js`, `.jsx`, `.mjs`, `.cjs` | `/** … */` with `@license` | Optional |
 | `.cs`, `.rs`, `.swift` | `//`, with an empty `//` first and last | Required, in `//` |
 | `.scss` | `//`, with an empty `//` first and last | Optional |
 | `.css` | `/* … */` | Optional |
 | `.razor` | `@* … *@` | Optional |
 | `.svelte`, `.vue` | `<!-- … -->` with `@license` | Optional |
-| `.ps1`, `.psm1`, `.sh`, `.py` | `#`, with an empty `#` first and last | Optional |
+| `.ps1`, `.psm1`, `.sh`, `.py`, `Dockerfile` | `#`, with an empty `#` first and last | Optional |
 
 ## Other owners' work
 

@@ -13,6 +13,10 @@
  *              --base judges a file by the last commit that changed its code: one that wrote only the header, or
  *              renamed the file, was reported as a change with no entry. A description above our copyright line is no
  *              longer taken for another owner's notice, and code in a folder named documentation/ is checked
+ *
+ *  2027-01-02  Mark Stega & Claude
+ *              Reads Java files and Dockerfiles, and a year after a bare copyright sign. --base reads the uncommitted
+ *              files' old text and the user's name in one go: Git processes for each file took minutes on Windows when there were thousands
  */
 
 /**
@@ -72,11 +76,11 @@ const markup: Language = { open: '<!--', prefix: ' ', close: '-->', tag: true, l
 const LANGUAGES: Record<string, Language> = {
   ts: script(true), tsx: script(true), mts: script(true), cts: script(true),
   js: script(false), jsx: script(false), mjs: script(false), cjs: script(false),
-  cs: slashes(true), rs: slashes(true), swift: slashes(true), scss: slashes(false),
+  java: script(true), cs: slashes(true), rs: slashes(true), swift: slashes(true), scss: slashes(false),
   css: { open: '/*', prefix: ' *', close: ' */', tag: false, log: false },
   razor: { open: '@*', prefix: ' *', close: ' *@', tag: false, log: false },
   svelte: markup, vue: markup,
-  ps1: hashes, psm1: hashes, sh: hashes, py: hashes
+  ps1: hashes, psm1: hashes, sh: hashes, py: hashes, dockerfile: hashes
 };
 
 /** Files that are not source but can name the owner and the years: package metadata, generators' settings, workflows. */
@@ -87,10 +91,10 @@ const METADATA = /(^|\/)LICENSE(\.\w+)?$|\.(props|targets|csproj|json|jsonc|ya?m
  */
 const ELSEWHERE = /(^|\/)(documentation\/(standards|guide|planning|research|analysis|runbook|reference)|node_modules|bin|obj|\.generated[^/]*|\.destination[^/]*|\.external-definitions)\//;
 /** Lines a program requires to come first, before any comment of ours. */
-const FIRST_LINE = /^(#!|\/\/ swift-tools-version|@charset |#.*coding[:=])/;
+const FIRST_LINE = /^(#!|# ?(syntax|escape|check)=|\/\/ swift-tools-version|@charset |#.*coding[:=])/;
 
 const OWN_COPYRIGHT = /^Copyright(?: ©| \(c\))? (20\d\d)(?: ?[-–] ?(20\d\d))? Materia Technologies, Inc\.(?: All rights reserved\.)?$/;
-const ANYWHERE = /(Copyright(?: ©| \(c\)| &copy;)? )(20\d\d)(?: ?[-–] ?(20\d\d))?(?= Materia Technologies)/g;
+const ANYWHERE = /((?:Copyright(?: ©| \(c\)| &copy;)?|©|&copy;) )(20\d\d)(?: ?[-–] ?(20\d\d))?(?= Materia Technologies)/g;
 /** Another owner's copyright line, which stays in the license block with the text around it. */
 const FOREIGN = /\bCopyright\b.*\d{4}|^Original source:/;
 const GENERATED = /^This work is program generated\b/i;
@@ -99,6 +103,8 @@ const ENTRY = /^(\d{4}-\d{2}-\d{2})\s+(\S.*?)\s*$/;
 const AUTHOR = /^\p{Lu}[\p{L}'.-]*(?: \p{Lu}[\p{L}'.-]*)*(?: & Claude)?$/u;
 
 export function languageOf(path: string): Language | null {
+  // Dockerfile, api.Dockerfile and Dockerfile.api.
+  if (/(^|[/.])Dockerfile(\.[^/.]+)?$/.test(path)) return LANGUAGES['dockerfile']!;
   return LANGUAGES[/\.([a-z0-9]+)$/.exec(path)?.[1] ?? ''] ?? null;
 }
 
@@ -240,7 +246,7 @@ function bodyOf(path: string, { lines, top, block, owned }: Parts): string {
     if (!opensLog(log)) break;
     next = log.end + 1;
   }
-  return [...kept, ...lines.slice(next)].filter((line) => !/Copyright .*Materia Technologies/.test(line) && !/^\W*$/.test(line)).join('\n');
+  return [...kept, ...lines.slice(next)].filter((line) => !/(Copyright|©|&copy;) .*Materia Technologies/.test(line) && !/^\W*$/.test(line)).join('\n');
 }
 
 /** Checks one file's header. Takes the text, and reads nothing else. */
@@ -374,7 +380,9 @@ function today(): string {
   return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, '0')).join('-');
 }
 
-const person = () => git('config', 'user.name').trim();
+let name: string | undefined;
+/** The Git user, asked for once. */
+const person = () => (name ??= git('config', 'user.name').trim());
 
 function originOf(path: string): Origin {
   // The oldest commit that added it, under any earlier name. A merge can add a file twice.
@@ -416,7 +424,7 @@ function changesSince(from: string): Map<string, Change[]> {
   return changes;
 }
 
-/** The text of each object, read in one go: a large branch has thousands. */
+/** The text of each object, by its name or as `HEAD:path`, read in one go: a large branch has thousands. Leaves out what is not there. */
 function readObjects(names: Iterable<string>): Map<string, string> {
   const wanted = [...new Set(names)].filter((name) => !NOTHING.test(name));
   const texts = new Map<string, string>();
@@ -426,7 +434,12 @@ function readObjects(names: Iterable<string>): Map<string, string> {
   let at = 0;
   for (const name of wanted) {
     const end = result.stdout.indexOf(10, at);
-    const size = Number(result.stdout.subarray(at, end).toString().split(' ')[2]);
+    const facts = result.stdout.subarray(at, end).toString();
+    if (facts.endsWith(' missing')) {
+      at = end + 1;
+      continue;
+    }
+    const size = Number(facts.split(' ')[2]);
     if (!Number.isInteger(size)) throw new UsageError(`git has no content for ${name}.`);
     texts.set(name, result.stdout.subarray(end + 1, end + 1 + size).toString());
     at = end + 1 + size + 1;
@@ -445,6 +458,7 @@ function branchFindings(base: string, paths: ReadonlySet<string>, reports: Reado
   const uncommitted = new Set([...list(git('diff', '--name-only', '--no-renames', 'HEAD')), ...list(git('ls-files', '--others', '--exclude-standard'))]);
   const touched = [...new Set([...changes.keys(), ...uncommitted])].filter((path) => paths.has(path) && languageOf(path)!.log && (reports.get(path)?.entries.length ?? 0) > 0);
   const texts = readObjects(touched.flatMap((path) => (changes.get(path) ?? []).flatMap(({ before, after }) => [before, after])));
+  const heads = readObjects(touched.filter((path) => uncommitted.has(path)).map((path) => `HEAD:${path}`));
   const findings: Finding[] = [];
   for (const path of touched) {
     const report = reports.get(path)!;
@@ -455,8 +469,8 @@ function branchFindings(base: string, paths: ReadonlySet<string>, reports: Reado
       return now !== null && now.entries.length > 0 && at(before)?.body !== now.body;
     })?.date;
     if (uncommitted.has(path)) {
-      const head = Bun.spawnSync(['git', 'show', `HEAD:${path}`]);
-      if (head.exitCode !== 0 || inspect(path, head.stdout.toString(), settings).body !== report.body) changed = today();
+      const head = heads.get(`HEAD:${path}`);
+      if (head === undefined || inspect(path, head, settings).body !== report.body) changed = today();
     }
     const newest = report.entries.map(({ date }) => date).sort().at(-1)!;
     if (changed && newest < changed) findings.push({ path, rule: 'stale-log', line: 1, message: `the code changed on ${changed}, and the newest entry is from ${newest}` });

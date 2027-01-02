@@ -8,15 +8,21 @@
 /*
  *  2026-12-28  Mark Stega & Claude
  *              Created
+ *
+ *  2027-01-02  Mark Stega & Claude
+ *              More time for each test, for a slow Windows runner
  */
 
 /** Runs the copy tool as a repository would, against a small baseline with three releases and a preview. */
 
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, beforeEach, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import process from 'node:process';
+
+// Each test starts Git many times, which once took more than Bun's 5 seconds on a slow Windows runner.
+setDefaultTimeout(30_000);
 
 const TOOL = resolve(import.meta.dir, '../baseline/scripts/baseline.ts');
 let root = '';
