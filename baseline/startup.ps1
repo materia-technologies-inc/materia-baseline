@@ -74,8 +74,8 @@ $protoHome = if ($env:PROTO_HOME) { $env:PROTO_HOME } else { "$env:USERPROFILE\.
 $shims = "$protoHome\shims"
 $protoBin = "$protoHome\bin"
 $tools = "$env:USERPROFILE\.materia\tools"
-# The order is Chameleon's own bootstrap's, "GitHub CLI" (an unpinned install) included. With another order the two would
-# rewrite PATH after each other, and ask for administrator rights each time.
+# Keep this order, "GitHub CLI" (an unpinned install) included: other setup scripts on Materia's machines use it too. With
+# another order the two would rewrite PATH after each other, and ask for administrator rights each time.
 $pathEntries = @("$tools\gh\$(Get-Pin 'gh')\bin", "$env:ProgramFiles\GitHub CLI", "$tools\mingw\$(Get-Pin 'mingw')\mingw64\bin",
     "$tools\jq\$(Get-Pin 'jq')\bin", $shims, $protoBin)
 

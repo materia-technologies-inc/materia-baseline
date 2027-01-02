@@ -77,9 +77,8 @@ release.** Today these files live in Chameleon, and ChamTerm copied or retyped w
   release it set the machine up with, and an older copy leaves the shared tools alone. Bun, Node, PNPM and Moon install
   side by side, so each repository still gets its own.
 - **A repository's own setup steps** are its `scripts/setup-repository.ts`, which runs after the machine is ready.
-  Chameleon's holds its `global.json` files, the private package feed, and the website's and test site's installs.
-- **Administrator rights are asked for only when a step needs them.** Chameleon's bootstrap runs whole as
-  administrator on Windows; this one runs only the .NET installs, long paths and the machine `PATH` that way.
+- **Administrator rights are asked for only when a step needs them.** On Windows, those are the .NET installs,
+  long paths and the machine `PATH`.
 - **Work here** is on short feature branches, merged to a protected `main` by pull request.
 
 ## Dependency updates
@@ -87,8 +86,8 @@ release.** Today these files live in Chameleon, and ChamTerm copied or retyped w
 - **Toolchain pins move only on purpose** (Mark). A person changes `toolchain.jsonc` here, tries it, and releases it.
   Nothing proposes or applies a toolchain update automatically.
 - **npm and NuGet packages are updated weekly, by one pull request per repository** (Mark), which that repository's CI
-  tests and a person merges. A scheduled workflow runs the update script Chameleon already has, which follows a written
-  policy: only upward, stable releases only, and the deliberate pins left alone. The script and the workflow move here.
+  tests and a person merges. A scheduled workflow runs an update script, which follows a written policy: only upward,
+  stable releases only, and the deliberate pins left alone. The script and the workflow will be here.
   Renovate was considered and not taken: it would need a token and a second set of rules.
 
 ## Phases
@@ -112,8 +111,8 @@ Each phase names the releases made for it. A pull request that is meant for a re
 
 ### Phase 3: Chameleon and its website use it
 
-- [x] `1.0.0-preview.3` (2026-12-28, #3): the baseline does what Chameleon's bootstrap did that others need. It checks
-  `global.json`, lists superseded .NET SDKs and browsers, and sets up a CI runner that serves branches with different
+- [x] `1.0.0-preview.3` (2026-12-28, #3): the setup does more of what every repository needs. It checks `global.json`,
+  lists superseded .NET SDKs and browsers, and sets up a CI runner that serves branches with different
   pins.
 - [x] `1.0.0-preview.4` (2026-12-28, #4) fixes what Chameleon's move found: an older copy gets its own .NET SDKs,
   `check --release` compares with this repository, `verify-pins` asks for a version in a `global.json` that names
@@ -132,17 +131,20 @@ Each phase names the releases made for it. A pull request that is meant for a re
   - [x] `startup.sh` prints its `dotnet-install` commands with the oldest SDK first, whatever the order of the pins.
   - [x] The prune removes a pack and its workload record together, even when its deadline falls between them.
   - [x] `startup.ps1` ends with the first error when every try of a download fails, not with what that try left behind.
-- [ ] `1.0.0-preview.7` (#7) brings the shared documentation rules, and fixes what was found in taking
+- [x] `1.0.0-preview.7` (2027-01-02, #7) brings the shared documentation rules, and fixes what was found in taking
   `1.0.0-preview.6`:
   - [x] `rules/documentation.md` says where a document goes, what header it carries and how its changes are
     recorded (Mark).
   - [x] The scripts pass `bun check` inside a repository's copy, which has its own `tsconfig.json`. Before, the
-    repository's applied to them, and Chameleon's does not allow `.ts` imports.
+    repository's applied to them, and might not allow `.ts` imports.
   - [x] The README says that a repository with its own US spelling check must exempt
     `skills/style-review/scripts/word-map.ts`, whose British spellings are its data.
   - [x] The CI setup action uses `pnpm/action-setup@v6`, which runs on Node 24 and supports PNPM 12. The older one made
     GitHub warn in every job that Node 20 is deprecated.
   - [x] No document here names a document in a private repository (Mark).
+- [ ] `1.0.0-preview.8`:
+  - [x] The documentation rules keep every private file out of a public repository's documents, not only private
+    documents (Mark).
 - [x] Chameleon commits the copy and deletes its originals, before its website is split out.
 - [x] ChamTerm takes `1.0.0-preview.6`, and gets its issue vocabulary and labels (on its branch `ct-1228`).
 - [x] Chameleon takes `1.0.0-preview.6`, and keeps only what is its own.
@@ -167,7 +169,7 @@ Each phase names the releases made for it. A pull request that is meant for a re
 
 | Date       | Version | Author              | Change  |
 | :--------- | :------ | :------------------ | :------ |
-| 2027-01-02 | 1.8     | Mark Stega & Claude | **`1.0.0-preview.7` is to be released, and every repository takes it** (Mark)<br><br>**Documents in private repositories are no longer named here** (Mark)<br><br>**`1.0.0-preview.7` also ends GitHub's Node 20 warning** in the CI setup action (Mark) |
+| 2027-01-02 | 1.8     | Mark Stega & Claude | **Private files are not named here either** (Mark), and `1.0.0-preview.8` puts that in the shared rules<br><br>**`1.0.0-preview.7` is released**<br><br>**`1.0.0-preview.7` is to be released, and every repository takes it** (Mark)<br><br>**Documents in private repositories are no longer named here** (Mark)<br><br>**`1.0.0-preview.7` also ends GitHub's Node 20 warning** in the CI setup action (Mark) |
 | 2027-01-01 | 1.7     | Mark Stega & Claude | **`1.0.0-preview.7` also brings the documentation rules** (Mark) |
 | 2026-12-31 | 1.6     | Mark Stega & Claude | **This plan moves** from `docs/plans/` to `documentation/planning/`, the layout that Materia's repositories share (Mark)<br><br>**ChamTerm and Chameleon have taken `1.0.0-preview.6`** (Mark), each on its work branch<br><br>**`1.0.0-preview.7` is planned** (Mark), with two fixes that Chameleon's move to `1.0.0-preview.6` found<br><br>**`1.0.0-preview.6` is released** |
 | 2026-12-30 | 1.4     | Mark Stega & Claude | **Two skills move here, in `1.0.0-preview.6`** (Mark): `repository-issue` and `style-review` |
