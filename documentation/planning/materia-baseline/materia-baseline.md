@@ -1,4 +1,4 @@
-﻿---
+---
 kind: plan
 scope: cross-cutting
 status: draft
@@ -148,7 +148,12 @@ Each phase names the releases made for it. A pull request that is meant for a re
 - [x] Chameleon commits the copy and deletes its originals, before its website is split out.
 - [x] ChamTerm takes `1.0.0-preview.6`, and gets its issue vocabulary and labels (on its branch `ct-1228`).
 - [x] Chameleon takes `1.0.0-preview.6`, and keeps only what is its own.
-- [ ] Every repository that uses the baseline takes `1.0.0-preview.7` (Mark).
+  - [x] **The rules for source file headers are shared** (Mark): a license block, MIT in a public repository, and a change
+    log. They came from Chameleon, and the other repositories did not follow them.
+  - [x] `scripts/source-headers.ts` checks the headers, and writes the missing ones from Git's history.
+  - [x] **Copyright lines end with 2027** (Mark), written `2026 - 2027`.
+- [ ] Every repository that uses the baseline takes `1.0.0-preview.8`, and updates the headers of all its source files
+  (Mark). Chameleon drops its own header rules.
 - [ ] The website's own repository starts from the baseline.
 
 ### Later
@@ -169,7 +174,7 @@ Each phase names the releases made for it. A pull request that is meant for a re
 
 | Date       | Version | Author              | Change  |
 | :--------- | :------ | :------------------ | :------ |
-| 2027-01-02 | 1.8     | Mark Stega & Claude | **Private files are not named here either** (Mark), and `1.0.0-preview.8` puts that in the shared rules<br><br>**`1.0.0-preview.7` is released**<br><br>**`1.0.0-preview.7` is to be released, and every repository takes it** (Mark)<br><br>**Documents in private repositories are no longer named here** (Mark)<br><br>**`1.0.0-preview.7` also ends GitHub's Node 20 warning** in the CI setup action (Mark) |
+| 2027-01-02 | 1.8     | Mark Stega & Claude | **`1.0.0-preview.8` shares the rules for source file headers**, and every repository takes it (Mark)<br><br>**Private files are not named here either** (Mark), and `1.0.0-preview.8` puts that in the shared rules<br><br>**`1.0.0-preview.7` is released**<br><br>**`1.0.0-preview.7` is to be released, and every repository takes it** (Mark)<br><br>**Documents in private repositories are no longer named here** (Mark)<br><br>**`1.0.0-preview.7` also ends GitHub's Node 20 warning** in the CI setup action (Mark) |
 | 2027-01-01 | 1.7     | Mark Stega & Claude | **`1.0.0-preview.7` also brings the documentation rules** (Mark) |
 | 2026-12-31 | 1.6     | Mark Stega & Claude | **This plan moves** from `docs/plans/` to `documentation/planning/`, the layout that Materia's repositories share (Mark)<br><br>**ChamTerm and Chameleon have taken `1.0.0-preview.6`** (Mark), each on its work branch<br><br>**`1.0.0-preview.7` is planned** (Mark), with two fixes that Chameleon's move to `1.0.0-preview.6` found<br><br>**`1.0.0-preview.6` is released** |
 | 2026-12-30 | 1.4     | Mark Stega & Claude | **Two skills move here, in `1.0.0-preview.6`** (Mark): `repository-issue` and `style-review` |

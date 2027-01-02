@@ -18,8 +18,11 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
       - uses: ./baseline/actions/setup-tools
       - run: pnpm install --frozen-lockfile
       - run: bun check
       - run: bun test
       - run: bun baseline/scripts/verify-pins.ts
+      - run: bun baseline/scripts/source-headers.ts --base origin/main

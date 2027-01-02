@@ -1,6 +1,9 @@
-# Copyright 2026 Materia Technologies, Inc.
+#
+# Copyright 2026 - 2027 Materia Technologies, Inc.
+#
 # SPDX-License-Identifier: MIT
 #
+
 # Makes a Windows machine and this checkout ready to work: installs the tools toolchain.jsonc pins, checks them, then
 # runs the repository's own scripts/setup-repository.ts when there is one. Run it again whenever a pin or a lockfile
 # moved; on a machine that is ready it installs nothing.

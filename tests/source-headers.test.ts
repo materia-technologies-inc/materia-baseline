@@ -1,0 +1,165 @@
+/**
+ * @license
+ * Copyright 2027 Materia Technologies, Inc.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2027-01-02  Mark Stega & Claude
+ *              Created
+ */
+
+/** Runs the header script on files in a temporary Git repository. */
+
+import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import process from 'node:process';
+
+import { fix, inspect, LAST_YEAR, parseSettings, updateYears, UsageError, years } from '../baseline/scripts/source-headers.ts';
+
+const SCRIPT = resolve(import.meta.dir, '../baseline/scripts/source-headers.ts');
+// Written in pieces, or the check would take the examples here for this repository's own.
+const OWNER = ['Materia', 'Technologies, Inc.'].join(' ');
+const MIT = { license: 'MIT', exclude: [] };
+const PRIVATE = { license: 'SEE LICENSE IN License.md', exclude: [] };
+const origin = () => ({ date: '2026-11-21', author: 'Ada Byron & Claude' });
+const SPAN = `2026 - ${LAST_YEAR}`;
+const LICENSE = `/**\n * @license\n * Copyright ${SPAN} ${OWNER}\n *\n * SPDX-License-Identifier: MIT\n */\n`;
+const LOG = '/*\n *  2026-11-21  Ada Byron & Claude\n *              Created\n */\n';
+const rules = (path: string, text: string) => inspect(path, text, MIT).findings.map(({ rule }) => rule);
+
+let directory = '';
+
+beforeAll(() => {
+  directory = mkdtempSync(join(tmpdir(), 'headers-'));
+});
+
+afterAll(() => rmSync(directory, { recursive: true, force: true, maxRetries: 5 }));
+
+test('the years', () => {
+  expect(years(LAST_YEAR)).toBe(String(LAST_YEAR));
+  expect(years(2024)).toBe(`2024 - ${LAST_YEAR}`);
+  for (const old of ['2024-2026', '2024 - 2026', '2024–2026', '2024']) expect(updateYears(`"Copyright ${old} ${OWNER}"`)).toBe(`"Copyright 2024 - ${LAST_YEAR} ${OWNER}"`);
+  expect(updateYears(`Copyright © 2024-2026 ${OWNER}`)).toBe(`Copyright © 2024 - ${LAST_YEAR} ${OWNER}`);
+  expect(updateYears('Copyright 2021-2024 Google LLC')).toBe('Copyright 2021-2024 Google LLC');
+});
+
+test('a file with no header gets one, in each language, and a second run changes nothing', () => {
+  expect(fix('a.ts', 'run();\n', MIT, origin)).toBe(`${LICENSE}\n${LOG}\nrun();\n`);
+  const swift = fix('Package.swift', '// swift-tools-version:6.0\nimport X\n', PRIVATE, origin);
+  expect(swift).toBe(`// swift-tools-version:6.0\n//\n// Copyright ${SPAN} ${OWNER}\n//\n// SPDX-License-Identifier: SEE LICENSE IN License.md\n//\n\n//  2026-11-21  Ada Byron & Claude\n//              Created\n\nimport X\n`);
+  expect(fix('a.sh', '#!/bin/sh\necho\n', MIT, origin)).toBe(`#!/bin/sh\n#\n# Copyright ${SPAN} ${OWNER}\n#\n# SPDX-License-Identifier: MIT\n#\n\necho\n`);
+  expect(fix('a.vue', '<template/>\n', MIT, origin)).toStartWith(`<!--\n  @license\n  Copyright ${SPAN} ${OWNER}\n\n  SPDX-License-Identifier: MIT\n-->\n\n<template/>`);
+  for (const path of ['a.ts', 'a.js', 'a.cs', 'a.rs', 'a.css', 'a.scss', 'a.razor', 'a.svelte', 'a.ps1', 'a.py']) {
+    const once = fix(path, 'body\n', MIT, origin);
+    expect(rules(path, once)).toEqual([]);
+    expect(fix(path, once, MIT, origin)).toBe(once);
+  }
+});
+
+test('line endings and the byte order mark stay', () => {
+  const fixed = fix('a.ts', '\uFEFFa();\r\nb();\r\n', MIT, origin);
+  expect(fixed).toStartWith('\uFEFF/**\r\n');
+  expect(fixed.replaceAll('\r\n', '')).not.toContain('\n');
+});
+
+test('what a first comment says besides the license is kept', () => {
+  const fixed = fix('a.ts', `/**\n * Copyright 2026 ${OWNER} All rights reserved.\n *\n * @fileoverview Counts.\n *\n * Twice.\n */\nrun();\n`, MIT, origin);
+  expect(fixed).toBe(`${LICENSE}\n${LOG}\n/**\n * @fileoverview Counts.\n *\n * Twice.\n */\nrun();\n`);
+});
+
+test('another owner\'s notice is never changed', () => {
+  const derived = `//\n// Copyright 2024-2026 ${OWNER}\n//\n// SPDX-License-Identifier: MIT\n//\n// Original copyright: Copyright 2021-2024 Google LLC\n//                     // spaced as it was\n//\n\n//  2024-02-03  Ada Byron\n//              Created\n\nclass A;\n`;
+  expect(rules('a.cs', derived)).toEqual(['years']);
+  expect(fix('a.cs', derived, MIT, origin)).toBe(derived.replace('2024-2026', `2024 - ${LAST_YEAR}`));
+  // Its license line is wrong, so the block is written anew around the notice.
+  expect(fix('a.cs', derived.replace('SPDX-License-Identifier: MIT', 'SPDX-License-Identifier: X'), MIT, origin)).toContain('//\n// Original copyright: Copyright 2021-2024 Google LLC\n//                     // spaced as it was\n//\n');
+  const theirs = '/* Copyright 2019 Someone Else */\nrun();\n';
+  expect(fix('a.ts', theirs, MIT, origin)).toBe(theirs);
+  expect(rules('a.ts', theirs)).toEqual(['no-license']);
+});
+
+test('a generated file needs no change log', () => {
+  const generated = LICENSE.replace('MIT\n', 'MIT\n *\n * This work is program generated and should not be edited.\n');
+  expect(rules('a.ts', `${generated}\nrun();\n`)).toEqual([]);
+  expect(rules('a.ts', `${LICENSE}\nrun();\n`)).toEqual(['no-log']);
+  expect(rules('a.d.ts', `${LICENSE}\nrun();\n`)).toEqual([]);
+});
+
+test('mistakes in a change log', () => {
+  const log = (text: string) => rules('a.ts', `${LICENSE}\n${text}\nrun();\n`);
+  expect(log(LOG)).toEqual([]);
+  expect(log(LOG.replace(' */', ' *\n *  2026-12-01  Ada Byron\n *              More\n */'))).toEqual([]);
+  expect(log(LOG.replace(' */', ' *  2026-12-01  Ada Byron\n *              More\n */'))).toEqual(['log']);
+  expect(log(LOG.replace('11-21', '13-41'))).toEqual(['log']);
+  expect(log(LOG.replace(' *              Created\n', ''))).toEqual(['log']);
+  expect(log(`import 'x';\n\n${LOG}`)).toEqual(['displaced-log']);
+  expect(rules('a.ts', `${LICENSE}${LOG}\nrun();\n`)).toEqual(['log']);
+  expect(rules('a.ts', `${LICENSE.replace('@license', 'x')}\n${LOG}`)).toEqual(['license']);
+});
+
+test('the settings', () => {
+  expect(parseSettings('{ "license": "MIT", /* why */ "exclude": ["a/**"], }')).toEqual({ license: 'MIT', exclude: ['a/**'] });
+  for (const text of ['', '{}', '{ "license": "" }', '{ "license": "MIT", "exclude": "a" }', '{ "license": "MIT", "excluded": [] }', '{']) expect(() => parseSettings(text)).toThrow(UsageError);
+});
+
+test('in a repository', () => {
+  const environment: Record<string, string | undefined> = { ...process.env, GIT_CONFIG_GLOBAL: join(directory, 'none'), GIT_CONFIG_NOSYSTEM: '1', CLAUDECODE: '' };
+  const git = (args: string[], date = '2026-11-21', name = 'Ada Byron') => {
+    const at = `${date}T12:00:00Z`;
+    const result = Bun.spawnSync(['git', '-c', `user.name=${name}`, '-c', 'user.email=a@example.com', ...args], { cwd: directory, env: { ...environment, TZ: 'UTC', GIT_AUTHOR_DATE: at, GIT_COMMITTER_DATE: at } });
+    if (result.exitCode !== 0) throw new Error(result.stderr.toString());
+  };
+  const run = (...args: string[]) => {
+    const result = Bun.spawnSync([process.execPath, SCRIPT, ...args], { cwd: directory, env: environment });
+    return { code: result.exitCode, output: result.stdout.toString() + result.stderr.toString() };
+  };
+  const write = (path: string, text: string | Uint8Array) => {
+    mkdirSync(dirname(join(directory, path)), { recursive: true });
+    writeFileSync(join(directory, path), text);
+  };
+  const read = (path: string) => readFileSync(join(directory, path), 'utf8');
+
+  git(['init', '-q', '-b', 'main']);
+  expect(run().code).toBe(2);
+  write('source-headers.jsonc', '{ "license": "MIT", "exclude": ["fixtures/**"] }');
+  write('a.ts', 'a();\n');
+  write('replacement.ts', 'const unknown = "\uFFFD";\n');
+  write('LICENSE', `Copyright (c) 2026 ${OWNER}\n`);
+  for (const path of ['materia-baseline/b.ts', 'documentation/c.ts', 'fixtures/d.ts']) write(path, 'b();\n');
+  git(['add', '-A']);
+  git(['commit', '-q', '-m', 'One\n\nCo-Authored-By: Claude <noreply@anthropic.com>']);
+  git(['mv', 'a.ts', 'renamed.ts']);
+  git(['commit', '-q', '-m', 'Two'], '2026-12-01', 'Bo Chen');
+
+  expect(run().code).toBe(1);
+  expect(run('--apply').code).toBe(0);
+  expect(read('renamed.ts')).toBe(`${LICENSE}\n${LOG}\na();\n`);
+  expect(read('replacement.ts')).toContain('Created');
+  expect(read('LICENSE')).toBe(`Copyright (c) ${SPAN} ${OWNER}\n`);
+  for (const path of ['materia-baseline/b.ts', 'documentation/c.ts', 'fixtures/d.ts']) expect(read(path)).toBe('b();\n');
+
+  write('latin.ts', new Uint8Array([0x2f, 0x2f, 0xe9, 0x0a]));
+  expect(run().output).toContain('latin.ts:1  [encoding]');
+  rmSync(join(directory, 'latin.ts'));
+
+  git(['add', '-A']);
+  git(['commit', '-q', '-m', 'Headers'], '2026-12-02');
+  git(['checkout', '-q', '-b', 'work']);
+  expect(run('--base', 'main').code).toBe(0);
+  write('renamed.ts', `${read('renamed.ts')}more();\n`);
+  git(['commit', '-q', '-am', 'More'], '2026-12-05');
+  expect(run('--base', 'main').output).toContain('renamed.ts:1  [stale-log]');
+  const entry = (author: string) => write('renamed.ts', read('renamed.ts').replace(/( \*  2026-12-05.*\n.*\n \*\n)?(?= \*\/\n\na)/, ` *\n *  2026-12-05  ${author}\n *              More\n`));
+  entry('Bo Chen');
+  git(['commit', '-q', '-am', 'Entry'], '2026-12-05');
+  expect(run('--base', 'main').output).toContain('renamed.ts:1  [author]');
+  write('renamed.ts', read('renamed.ts').replace('Bo Chen', 'Ada Byron & Claude'));
+  git(['commit', '-q', '-am', 'Author'], '2026-12-05');
+  expect(run('--base', 'main')).toEqual({ code: 0, output: expect.stringContaining('are right') });
+  expect(run('--base').code).toBe(2);
+  expect(run('--aply').code).toBe(2);
+}, 60_000);
