@@ -157,12 +157,16 @@ Each phase names the releases made for it. A pull request that is meant for a re
     wrote only the header or renamed the file, which ChamTerm found: 151 false reports.
   - [x] A description above our copyright line leaves the license block. It was taken for another owner's notice.
   - [x] Code in a folder named `documentation/` is checked. Only the documents' own folders are left out.
-- [ ] `1.0.0-preview.10` holds small changes, and is released when something larger needs it (Mark):
+- [ ] `1.0.0-preview.10`:
   - [x] `source-headers.ts --base` is fast with thousands of uncommitted files. It took minutes on Windows.
   - [x] The script reads `.java` files and Dockerfiles, and updates a year that follows a bare copyright sign.
+  - [x] Every build runs the header check (Mark). The script can check one project's folder.
+  - [x] The settings can name generated files that Git ignores, and the exact words of other owners' notices. Chameleon
+    then needs no header check of its own (Mark).
   - [x] A test that once passed its time limit on a slow Windows runner has longer.
 - [x] Every repository that uses the baseline takes `1.0.0-preview.9`, and updates the headers of all its source files
-  (Mark), each on its work branch. Chameleon keeps only a check of its generated files and of other owners' notices.
+  (Mark), each on its work branch. Chameleon keeps its own build check until it takes
+  `1.0.0-preview.10`.
 - [ ] The website's own repository starts from the baseline.
 
 ### Later
@@ -183,7 +187,7 @@ Each phase names the releases made for it. A pull request that is meant for a re
 
 | Date       | Version | Author              | Change  |
 | :--------- | :------ | :------------------ | :------ |
-| 2027-01-02 | 1.8     | Mark Stega & Claude | **`1.0.0-preview.10` starts** with three small changes (Mark)<br><br>**Every repository has taken `1.0.0-preview.9`**, which is released<br><br>**`1.0.0-preview.9` is planned**, to fix three faults in the header script that taking `1.0.0-preview.8` found<br><br>**`1.0.0-preview.8` is released**<br><br>**`1.0.0-preview.8` shares the rules for source file headers**, and every repository takes it (Mark)<br><br>**Private files are not named here either** (Mark), and `1.0.0-preview.8` puts that in the shared rules<br><br>**`1.0.0-preview.7` is released**<br><br>**`1.0.0-preview.7` is to be released, and every repository takes it** (Mark)<br><br>**Documents in private repositories are no longer named here** (Mark)<br><br>**`1.0.0-preview.7` also ends GitHub's Node 20 warning** in the CI setup action (Mark) |
+| 2027-01-02 | 1.8     | Mark Stega & Claude | **`1.0.0-preview.10` puts the header check in every build** and covers what Chameleon's own still did (Mark), with three smaller changes<br><br>**Every repository has taken `1.0.0-preview.9`**, which is released<br><br>**`1.0.0-preview.9` is planned**, to fix three faults in the header script that taking `1.0.0-preview.8` found<br><br>**`1.0.0-preview.8` is released**<br><br>**`1.0.0-preview.8` shares the rules for source file headers**, and every repository takes it (Mark)<br><br>**Private files are not named here either** (Mark), and `1.0.0-preview.8` puts that in the shared rules<br><br>**`1.0.0-preview.7` is released**<br><br>**`1.0.0-preview.7` is to be released, and every repository takes it** (Mark)<br><br>**Documents in private repositories are no longer named here** (Mark)<br><br>**`1.0.0-preview.7` also ends GitHub's Node 20 warning** in the CI setup action (Mark) |
 | 2027-01-01 | 1.7     | Mark Stega & Claude | **`1.0.0-preview.7` also brings the documentation rules** (Mark) |
 | 2026-12-31 | 1.6     | Mark Stega & Claude | **This plan moves** from `docs/plans/` to `documentation/planning/`, the layout that Materia's repositories share (Mark)<br><br>**ChamTerm and Chameleon have taken `1.0.0-preview.6`** (Mark), each on its work branch<br><br>**`1.0.0-preview.7` is planned** (Mark), with two fixes that Chameleon's move to `1.0.0-preview.6` found<br><br>**`1.0.0-preview.6` is released** |
 | 2026-12-30 | 1.4     | Mark Stega & Claude | **Two skills move here, in `1.0.0-preview.6`** (Mark): `repository-issue` and `style-review` |

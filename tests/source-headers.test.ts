@@ -13,7 +13,8 @@
  *              Commits that change only the header or the name, which --base reported
  *
  *  2027-01-02  Mark Stega & Claude
- *              Java, Dockerfiles, a bare copyright sign, and --base beside a file that HEAD does not have
+ *              Java, Dockerfiles, a bare copyright sign, and --base beside a file that HEAD does not have.
+ *              Generated files that Git ignores, the words of a notice, and folders as arguments
  */
 
 /** Runs the header script on files in a temporary Git repository. */
@@ -102,6 +103,18 @@ test('another owner\'s notice is never changed', () => {
   expect(rules('a.ts', theirs)).toEqual(['no-license']);
 });
 
+test('a notice must be one the settings list, to the space', () => {
+  const notice = ['Original source: https://example.com', '', 'Original license: // One.', '                  // Two.'];
+  const derived = `//\n// Copyright ${SPAN} ${OWNER}\n//\n// SPDX-License-Identifier: MIT\n//\n${notice.map((line) => `// ${line}`.trimEnd()).join('\n')}\n//\n\n//  2026-11-21  Ada Byron\n//              Created\n\nclass A;\n`;
+  const found = (text: string, notices?: string[][]) => inspect('a.cs', text, { ...MIT, ...(notices && { notices }) }).findings.map(({ rule, line }) => `${rule} ${line}`);
+  expect(found(derived)).toEqual([]);
+  expect(found(derived, [['Another'], notice])).toEqual([]);
+  for (const [from, to] of [['One.', 'one.'], ['//                   // Two.', '// // Two.'], ['//                   // Two.\n', '']] as const) expect(found(derived.replace(from, to), [notice])).toEqual(['notice 6']);
+  const generated = derived.replace(/\/\/ Original source[^]*Two\./, '// This work is program generated and should not be edited.');
+  expect(found(generated, [notice])).toEqual([]);
+  expect(found(generated.replace('should', 'must'), [notice])).toEqual(['notice 6']);
+});
+
 test('a generated file needs no change log', () => {
   const generated = LICENSE.replace('MIT\n', 'MIT\n *\n * This work is program generated and should not be edited.\n');
   expect(rules('a.ts', `${generated}\nrun();\n`)).toEqual([]);
@@ -135,7 +148,8 @@ test('writing a header is not a change of the code', () => {
 
 test('the settings', () => {
   expect(parseSettings('{ "license": "MIT", /* why */ "exclude": ["a/**"], }')).toEqual({ license: 'MIT', exclude: ['a/**'] });
-  for (const text of ['', '{}', '{ "license": "" }', '{ "license": "MIT", "exclude": "a" }', '{ "license": "MIT", "excluded": [] }', '{']) expect(() => parseSettings(text)).toThrow(UsageError);
+  expect(parseSettings('{ "license": "MIT", "generated": ["a"], "notices": [["b", "c"]] }')).toEqual({ license: 'MIT', exclude: [], generated: ['a'], notices: [['b', 'c']] });
+  for (const text of ['', '{}', '{ "license": "" }', '{ "license": "MIT", "exclude": "a" }', '{ "license": "MIT", "excluded": [] }', '{ "license": "MIT", "generated": "a" }', '{ "license": "MIT", "notices": ["a"] }', '{ "license": "MIT", "notices": [[]] }', '{']) expect(() => parseSettings(text)).toThrow(UsageError);
 });
 
 test('in a repository', () => {
@@ -227,6 +241,22 @@ test('in a repository', () => {
   git(['mv', 'new.ts', 'newer.ts']);
   git(['commit', '-q', '-m', 'Rename'], '2026-12-29');
   expect(run('--base', 'main').output).toContain('newer.ts:1  [stale-log] the code changed on 2026-12-28');
+
+  // Generated files that Git ignores are checked when the settings name them, and never written.
+  write('.gitignore', '.generated/\n');
+  write('app/.generated/made.ts', 'made();\n');
+  write('app/.generated/node_modules/theirs.ts', 'theirs();\n');
+  write('app/.generated/right.ts', `${LICENSE}\nmade();\n`);
+  expect(run().output).toContain('are right');
+  write('source-headers.jsonc', '{ "license": "MIT", "exclude": ["fixtures/**"], "generated": ["app/.generated/**"] }');
+  const made = run('--apply');
+  expect(made.code).toBe(1);
+  expect(made.output).toContain('app/.generated/made.ts:1  [no-license]');
+  expect(made.output).toContain('1 problems');
+  expect(read('app/.generated/made.ts')).toBe('made();\n');
+  expect(run('source').output).toContain('The headers of 1 source files are right.');
+  expect(run('./app/').output).toContain('1 problems');
+  expect(run('nowhere').code).toBe(2);
 
   expect(run('--base').code).toBe(2);
   expect(run('--aply').code).toBe(2);

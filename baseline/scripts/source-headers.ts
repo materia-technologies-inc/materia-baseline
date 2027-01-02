@@ -16,7 +16,9 @@
  *
  *  2027-01-02  Mark Stega & Claude
  *              Reads Java files and Dockerfiles, and a year after a bare copyright sign. --base reads the uncommitted
- *              files' old text and the user's name in one go: Git processes for each file took minutes on Windows when there were thousands
+ *              files' old text and the user's name in one go: Git processes for each file took minutes on Windows when there were thousands.
+ *              Checks generated files that Git ignores, and the words of other owners' notices, when the settings name
+ *              them; and takes folders, so that a build can check one project
  */
 
 /**
@@ -26,6 +28,7 @@
  *   bun materia-baseline/scripts/source-headers.ts                       checks every file git tracks, or is about to
  *   … --base origin/main                                                 and that each file this branch changed says so
  *   … --apply                                                            writes license blocks, years and first entries
+ *   … website tests                                                      does it only for the files in those folders
  *
  * `--apply` takes a missing log's first entry from git: the date and author of the commit that added the file. It never
  * writes what changed, moves code or touches another owner's notice; it names the files that need a person.
@@ -48,6 +51,10 @@ export interface Settings {
   readonly license: string;
   /** Globs of files that carry no header: fixtures a test reads line by line, copies of someone else's code. */
   readonly exclude: readonly string[];
+  /** Globs of generated files that Git ignores, whose license block is checked when they are there. */
+  readonly generated?: readonly string[];
+  /** The notices a derived file may carry, line by line. Without it, any is taken. */
+  readonly notices?: readonly (readonly string[])[];
 }
 
 export interface Finding {
@@ -97,6 +104,7 @@ const OWN_COPYRIGHT = /^Copyright(?: ©| \(c\))? (20\d\d)(?: ?[-–] ?(20\d\d))?
 const ANYWHERE = /((?:Copyright(?: ©| \(c\)| &copy;)?|©|&copy;) )(20\d\d)(?: ?[-–] ?(20\d\d))?(?= Materia Technologies)/g;
 /** Another owner's copyright line, which stays in the license block with the text around it. */
 const FOREIGN = /\bCopyright\b.*\d{4}|^Original source:/;
+const GENERATED_NOTICE = 'This work is program generated and should not be edited.';
 const GENERATED = /^This work is program generated\b/i;
 const DATE_LINE = /^(\d{4})-(\d{2})-(\d{2})(?=\s|$)/;
 const ENTRY = /^(\d{4}-\d{2}-\d{2})\s+(\S.*?)\s*$/;
@@ -108,6 +116,8 @@ export function languageOf(path: string): Language | null {
   return LANGUAGES[/\.([a-z0-9]+)$/.exec(path)?.[1] ?? ''] ?? null;
 }
 
+const isStrings = (value: unknown): value is string[] => Array.isArray(value) && value.every((item) => typeof item === 'string');
+
 export function parseSettings(text: string): Settings {
   let raw: Record<string, unknown> | null;
   try {
@@ -115,13 +125,17 @@ export function parseSettings(text: string): Settings {
   } catch (error) {
     throw new UsageError(`${SETTINGS} is not valid JSONC: ${error instanceof Error ? error.message : error}`);
   }
-  const unknown = Object.keys(raw ?? {}).filter((key) => !['license', 'exclude'].includes(key));
+  const unknown = Object.keys(raw ?? {}).filter((key) => !['license', 'exclude', 'generated', 'notices'].includes(key));
   if (unknown.length > 0) throw new UsageError(`${SETTINGS} has unknown keys: ${unknown.join(', ')}.`);
   const license = raw?.['license'];
   const exclude = raw?.['exclude'] ?? [];
   if (typeof license !== 'string' || !license.trim()) throw new UsageError(`${SETTINGS} needs a "license", such as "MIT".`);
-  if (!Array.isArray(exclude) || exclude.some((glob) => typeof glob !== 'string')) throw new UsageError(`"exclude" in ${SETTINGS} must be a list of globs.`);
-  return { license, exclude: exclude as string[] };
+  if (!isStrings(exclude)) throw new UsageError(`"exclude" in ${SETTINGS} must be a list of globs.`);
+  const generated = raw?.['generated'];
+  if (generated !== undefined && !isStrings(generated)) throw new UsageError(`"generated" in ${SETTINGS} must be a list of globs.`);
+  const notices = raw?.['notices'];
+  if (notices !== undefined && !(Array.isArray(notices) && notices.every((notice) => isStrings(notice) && notice.length > 0))) throw new UsageError(`"notices" in ${SETTINGS} must be a list of notices, each a list of lines.`);
+  return { license, exclude, ...(generated && { generated }), ...(notices && { notices }) };
 }
 
 export const years = (first: number): string => (first >= LAST_YEAR ? String(first) : `${first} - ${LAST_YEAR}`);
@@ -276,6 +290,12 @@ export function inspect(path: string, text: string, settings: Settings): Report 
   const withNotice = noticeAt > 0 && actual.slice(0, opening.length).join('\n') === opening.join('\n') && block.content[opening.length] === '' && noticeAt === opening.length + 1;
   if (!plain && !withNotice) add('license', block.start, 'the license block is not the standard one');
   else if (found !== actual.join('\n')) add('years', block.start, `the copyright years must read ${years(first)}`);
+
+  if (withNotice && settings.notices) {
+    // Compared to the space, because the words are another owner's.
+    const notice = actual.slice(noticeAt, -1).map((line) => (line.startsWith(language.prefix) ? line.slice(language.prefix.length) : line).replace(/^ /, '')).join('\n');
+    if (![[GENERATED_NOTICE], ...settings.notices].some((lines) => lines.join('\n') === notice)) add('notice', block.start + noticeAt, `the notice is not one that ${SETTINGS} lists, word for word`);
+  }
 
   let next = block.end + 1;
   const separated = (lines[next] ?? '').trim() === '';
@@ -494,15 +514,19 @@ export function main(argv: readonly string[]): number {
     const [, base] = at >= 0 ? args.splice(at, 2) : [];
     if (at >= 0 && (!base || base.startsWith('--'))) throw new UsageError('--base needs a branch or a commit, such as origin/main.');
     const apply = args.includes('--apply');
-    const unknown = args.filter((argument) => argument !== '--apply');
+    const unknown = args.filter((argument) => argument.startsWith('-') && argument !== '--apply');
     if (unknown.length > 0) throw new UsageError(`Unknown argument: ${unknown.join(' ')}`);
     if (!existsSync(SETTINGS)) throw new UsageError(`There is no ${SETTINGS} here. Run this from the root of the repository; if it has none, see materia-baseline/rules/source-headers.md.`);
     const settings = parseSettings(readFileSync(SETTINGS, 'utf8'));
+    const folders = args.filter((argument) => !argument.startsWith('-')).map((folder) => folder.replaceAll('\\', '/').replace(/^\.\//, '').replace(/\/+$/, ''));
+    for (const folder of folders) if (!existsSync(folder)) throw new UsageError(`There is no ${folder} here.`);
+    const wanted = (path: string) => folders.length === 0 || folders.some((folder) => folder === '.' || path === folder || path.startsWith(`${folder}/`));
     if (apply && git('rev-parse', '--is-shallow-repository').trim() === 'true') throw new UsageError('This clone is shallow, so git cannot say when a file was added. Run git fetch --unshallow first.');
 
     const excluded = settings.exclude.map((glob) => new Bun.Glob(glob));
-    const all = [...new Set([...list(git('ls-files')), ...list(git('ls-files', '--others', '--exclude-standard'))])]
-      .filter((path) => !path.startsWith('materia-baseline/') && !ELSEWHERE.test(path) && !excluded.some((glob) => glob.match(path)) && existsSync(path));
+    const known = new Set([...list(git('ls-files')), ...list(git('ls-files', '--others', '--exclude-standard'))]);
+    const all = [...known]
+      .filter((path) => wanted(path) && !path.startsWith('materia-baseline/') && !ELSEWHERE.test(path) && !excluded.some((glob) => glob.match(path)) && existsSync(path));
     const paths = new Set(all.filter((path) => languageOf(path)));
     const findings: Finding[] = [];
     const reports = new Map<string, Report>();
@@ -538,15 +562,22 @@ export function main(argv: readonly string[]): number {
         findings.push({ path, rule: 'years', line: line + 1, message: `a copyright line does not end with ${LAST_YEAR}` });
       }
     }
+    // Written by a generator, so never by --apply, and with no log.
+    const output = new Set((settings.generated ?? []).flatMap((glob) => [...new Bun.Glob(glob).scanSync({ dot: true })].map((path) => path.replaceAll('\\', '/')))
+      .filter((path) => wanted(path) && languageOf(path) && !known.has(path) && !path.includes('node_modules/') && !excluded.some((glob) => glob.match(path))));
+    for (const path of output) {
+      const text = readFileSync(path, 'utf8');
+      if (text.trim() !== '') findings.push(...inspect(path, text, settings).findings.filter(({ rule }) => !['no-log', 'log', 'displaced-log'].includes(rule)));
+    }
     if (base) findings.push(...branchFindings(base, paths, reports, settings));
 
     for (const { path, line, rule, message } of findings) console.error(`${path}:${line}  [${rule}] ${message}`);
     if (apply) console.log(`${written} files written.`);
     if (findings.length > 0) {
-      console.error(`${findings.length} problems in ${new Set(findings.map(({ path }) => path)).size} files; ${paths.size} source files checked. The rules are in materia-baseline/rules/source-headers.md.${apply ? ' These need a person.' : ' --apply writes license blocks, years and first entries.'}`);
+      console.error(`${findings.length} problems in ${new Set(findings.map(({ path }) => path)).size} files; ${paths.size + output.size} source files checked. The rules are in materia-baseline/rules/source-headers.md.${apply ? ' These need a person.' : ' --apply writes license blocks, years and first entries.'}`);
       return 1;
     }
-    console.log(`The headers of ${paths.size} source files are right.`);
+    console.log(`The headers of ${paths.size + output.size} source files are right.`);
     return 0;
   } catch (error) {
     if (!(error instanceof UsageError)) throw error;

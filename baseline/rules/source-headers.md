@@ -12,6 +12,7 @@ say what each one holds. `materia-baseline/scripts/source-headers.ts` checks the
 - [Other owners' work](#other-owners-work)
 - [What carries no header](#what-carries-no-header)
 - [The script](#the-script)
+- [In the build and in CI](#in-the-build-and-in-ci)
 - [Setting it up](#setting-it-up)
 
 ## The license block
@@ -104,12 +105,20 @@ Run it from the root of the repository:
 bun materia-baseline/scripts/source-headers.ts                      # Checks every file
 bun materia-baseline/scripts/source-headers.ts --base origin/main   # And that each file this branch changed has an entry
 bun materia-baseline/scripts/source-headers.ts --apply              # Writes what it can
+bun materia-baseline/scripts/source-headers.ts website tests        # Checks only the files in those folders
 ```
 
 `--apply` writes the license blocks, the years, and the `Created` entry of a file with no change log, which it dates from
 Git. It needs the full history, not a shallow clone. It names what is left for a person: a log in the wrong place,
 entries that run together, and a file that starts with another owner's notice. Read the difference before you commit it,
 and run the repository's own build and tests: a generator or a test can hold the header's text.
+
+## In the build and in CI
+
+- **Every build checks the headers.** A repository's build command runs the script after its generators, and fails when
+  the script does. A build of one project can name that project's folder.
+- **CI runs it with `--base`,** which also asks for the change log entries. A repository with no build command relies on
+  this check alone.
 
 ## Setting it up
 
@@ -120,8 +129,12 @@ Write `source-headers.jsonc` at the root of the repository:
   // What follows "SPDX-License-Identifier:".
   "license": "MIT",
   // Optional. Files that carry no header, as globs, each with a comment that says why.
-  "exclude": []
+  "exclude": [],
+  // Optional. Generated files that Git ignores, as globs. Their license block is checked when they are there.
+  "generated": ["app/.generated/**"],
+  // Optional. The notices that a file derived from someone else's work may carry, line by line. Any other fails.
+  "notices": [["Original source: https://example.com/library", "Original copyright: Copyright 2021 Example"]]
 }
 ```
 
-Then run the script with `--apply`, and add the check to CI. `--base` needs a checkout with `fetch-depth: 0`.
+Then run the script with `--apply`, and add the check to the build and to CI. `--base` needs a checkout with `fetch-depth: 0`.

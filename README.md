@@ -52,7 +52,7 @@ tool that copies them into a repository and keeps them current.
 7. **Set up the issue skill:** write the repository's
    [vocabulary](baseline/skills/repository-issue/references/setup.md) and create its labels.
 8. **Name the repository's license** in `source-headers.jsonc`, and [write the headers](baseline/rules/source-headers.md)
-   of its source files.
+   of its source files. Run the check in your build command too.
 9. **Commit `materia-baseline/` and `.claude/`** with the rest.
 
 To move to a newer release later, run `bun materia-baseline/scripts/baseline.ts update` on a branch, and review the
