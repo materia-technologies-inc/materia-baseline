@@ -1,6 +1,13 @@
 /**
- * Copyright 2026 Materia Technologies, Inc.
+ * @license
+ * Copyright 2026 - 2027 Materia Technologies, Inc.
+ *
  * SPDX-License-Identifier: MIT
+ */
+
+/*
+ *  2027-01-02  Mark Stega & Claude
+ *              Created
  */
 
 /** Type-checks the scripts as a repository's copy, where that repository's own tsconfig.json does not allow them. */

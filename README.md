@@ -1,7 +1,7 @@
 # materia-baseline
 
 What every Materia Technologies repository shares, kept in one place: the pinned toolchain and the scripts that
-install it, the common writing guides, the rules for documents, the common rules and skills for coding agents, and the
+install it, the common writing guides, the rules for documents and for source file headers, the common rules and skills for coding agents, and the
 tool that copies them into a repository and keeps them current.
 
 **Status: preview.** [ChamTerm](https://github.com/materia-technologies-inc/chamterm) uses it. The
@@ -41,14 +41,19 @@ tool that copies them into a repository and keeps them current.
    ```yaml
    steps:
      - uses: actions/checkout@v5
+       with:
+         fetch-depth: 0
      - uses: ./materia-baseline/actions/setup-tools
      - run: bun materia-baseline/scripts/baseline.ts check --release
      - run: bun materia-baseline/scripts/verify-pins.ts
+     - run: bun materia-baseline/scripts/source-headers.ts --base origin/main
    ```
 
 7. **Set up the issue skill:** write the repository's
    [vocabulary](baseline/skills/repository-issue/references/setup.md) and create its labels.
-8. **Commit `materia-baseline/` and `.claude/`** with the rest.
+8. **Name the repository's license** in `source-headers.jsonc`, and [write the headers](baseline/rules/source-headers.md)
+   of its source files.
+9. **Commit `materia-baseline/` and `.claude/`** with the rest.
 
 To move to a newer release later, run `bun materia-baseline/scripts/baseline.ts update` on a branch, and review the
 difference in a pull request.

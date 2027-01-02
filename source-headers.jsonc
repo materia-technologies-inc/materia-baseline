@@ -1,0 +1,4 @@
+// The header every source file here carries. See baseline/rules/source-headers.md.
+{
+  "license": "MIT"
+}
