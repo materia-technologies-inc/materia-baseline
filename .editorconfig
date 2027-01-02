@@ -8,6 +8,9 @@ trim_trailing_whitespace = true
 indent_style = space
 indent_size = 2
 
+[documentation/**.md]
+charset = utf-8-bom
+
 [*.md]
 trim_trailing_whitespace = false
 max_line_length = 120

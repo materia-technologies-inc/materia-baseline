@@ -1,11 +1,11 @@
 # materia-baseline
 
 What every Materia Technologies repository shares, kept in one place: the pinned toolchain and the scripts that
-install it, the common writing guides, the common rules and skills for coding agents, and the tool that copies them into a
-repository and keeps them current.
+install it, the common writing guides, the rules for documents, the common rules and skills for coding agents, and the
+tool that copies them into a repository and keeps them current.
 
 **Status: preview.** [ChamTerm](https://github.com/materia-technologies-inc/chamterm) uses it. The
-[plan](docs/plans/materia-baseline.md) says what comes next.
+[plan](documentation/planning/materia-baseline/materia-baseline.md) says what comes next.
 
 ## How it works
 
